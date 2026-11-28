@@ -258,7 +258,7 @@ function viewDay() {
   if (i < 0) { view = 'cal'; return viewCal(); }
   const p = dayOf(d);
   const v = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
-  v.append(topBar(true));
+  v.append(h('div', { cls: 'row between', style: 'position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0' }, h('button', { type: 'button', cls: 'small', text: '‹ ' + t('back'), onclick: () => { view = 'cal'; render(); window.scrollTo(0, 0); } }), h('button', { type: 'button', cls: 'small', style: 'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)', text: 'View week by week', onclick: () => { view = 'list'; render(); window.scrollTo(0, 0); } })));
   SLOTS.forEach((s) => { const names = remembered(s).map((m) => m.name); IDEAS[s].forEach((x) => { if (!names.some((n) => slug(n) === slug(x))) names.push(x); }); v.append(h('datalist', { id: 'dl-' + s }, names.map((x) => h('option', { value: x })))); });
   v.append(h('div', { cls: 'row between' },
     h('button', { type: 'button', 'aria-label': t('prev'), text: '‹', disabled: i === 0, style: 'min-width:60px', onclick: () => openDay(list[i - 1]) }),
