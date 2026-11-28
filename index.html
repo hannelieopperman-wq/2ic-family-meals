@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Family Meals</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#22314F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JDK 2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=DM+Sans:wght@400;500;600;700&display=swap">
@@ -13,7 +20,7 @@
    Xander&Hanna is coral, Landi&Ouma is teal. */
 :root {
   --bg: #FDF6F0; --surface: #FFFFFF; --ink: #22314F; --muted: #48597A; --line: #EBDACB; --soft: #F6EAE0;
-  --xh: #E85541; --lo: #178F80; --bad: #C13327; --accent: #22314F; --accent-ink: #FFFFFF; --warn: #7A4D08; --warn-soft: #FBEAC8;
+  --xh: #E85541; --lo: #178F80; --both: #7A4C9B; --bad: #C13327; --accent: #22314F; --accent-ink: #FFFFFF; --warn: #7A4D08; --warn-soft: #FBEAC8;
   --shadow: 0 2px 8px -2px rgba(34,49,79,.10), 0 4px 14px -6px rgba(34,49,79,.08);
   color-scheme: light;
 }
@@ -36,6 +43,7 @@ button { min-height: 40px; padding: 0 12px; border-radius: 14px; border: 1px sol
 button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 button.xh[aria-pressed="true"] { background: var(--xh); border-color: var(--xh); color: #fff; }
 button.lo[aria-pressed="true"] { background: var(--lo); border-color: var(--lo); color: #fff; }
+button.both[aria-pressed="true"] { background: var(--both); border-color: var(--both); color: #fff; }
 button:disabled { opacity: .4; }
 button.big { min-height: 44px; width: 100%; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 button.small { min-height: 34px; font-size: .8rem; padding: 0 10px; }
@@ -47,6 +55,8 @@ label { display: flex; flex-direction: column; gap: 3px; font-weight: 600; font-
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow); }
 .card.xh { border: 2px solid var(--xh); }
 .card.lo { border: 2px solid var(--lo); }
+.card.both { border: 2px solid var(--both); }
+.two.three { grid-template-columns: 1fr 1fr 1fr; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 details summary { min-height: 36px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--muted); font-size: .8rem; }
 ul { margin: 0; padding-left: 1.1rem; }
@@ -61,7 +71,7 @@ li { margin: 3px 0; }
 .cal-h { text-align: center; font-size: .62rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
 .cal-d, .cal-x { min-height: 44px; min-width: 0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 2px 0; font-weight: 700; }
 .cal-d { border: 1px solid var(--line); background: var(--surface); box-shadow: none; }
-.cal-d.xh, .cal-d.lo { border-color: transparent; }
+.cal-d.xh, .cal-d.lo, .cal-d.both { border-color: transparent; }
 .cal-d.strong { color: #fff; }
 .cal-d.mine { box-shadow: 0 0 0 2px var(--ink); }
 .cal-x { color: var(--line); }
@@ -80,6 +90,7 @@ li { margin: 3px 0; }
 .rowday.moving { outline: 3px dashed var(--ink); outline-offset: 2px; }
 .rowday.xh { border-left-color: var(--xh); }
 .rowday.lo { border-left-color: var(--lo); }
+.rowday.both { border-left-color: var(--both); }
 .rowday.mine { box-shadow: 0 0 0 2px var(--ink); }
 .rd-move { position: absolute; top: 8px; right: 8px; min-height: 34px; }
 .rd-d { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
@@ -92,6 +103,7 @@ li { margin: 3px 0; }
 .rd-who { font-size: .65rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .rd-who.xh { color: var(--xh); }
 .rd-who.lo { color: var(--lo); }
+.rd-who.both { color: var(--both); }
 .rd-add { color: var(--muted); }
 .rd-slot { display: flex; align-items: center; gap: 4px; border-radius: 8px; }
 .rd-slot.over { outline: 2px dashed var(--ink); background: var(--soft); }
@@ -123,7 +135,9 @@ li { margin: 3px 0; }
 const API = 'https://2ic-run.vercel.app/api/family-meals';
 const K = new URLSearchParams(location.search).get('k') || '';
 const DEMO = K === 'demo';
-const FAM = { XH: 'Xander&Hanna', LO: 'Landi&Ouma' };
+const FAM = { XH: 'Xander&Hanna', LO: 'Landi&Ouma', BOTH: 'Together' };
+const cc = (k) => (k === 'XH' ? 'xh' : k === 'LO' ? 'lo' : k === 'BOTH' ? 'both' : '');
+const cookText = (k) => (k === 'BOTH' ? 'Cooking together' : FAM[k] + ' cooks');
 
 const T = {
   en: {
@@ -133,7 +147,9 @@ const T = {
     shop: 'Shopping lists', shopFor: 'List for', copy: 'Copy the list', copied: 'Copied', noCook: 'No cooking days chosen yet.', missing: 'days still have no cook',
     badLink: 'This link does not work. Please ask Hannelie for the right one.', closed: 'This plan is closed. Thank you!', loading: 'Loading...', offline: 'Could not reach the plan. We will keep trying.',
     dates: 'Change the first and last day', from: 'First day', to: 'Last day', back: 'Back', calHint: 'Tap a day. Darker means more filled in.', noCookYet: 'No cook yet',
-    haveCook: 'have a cook', nothing: 'Nothing typed yet', all: 'Everything to buy', buyH: 'To buy', pickMe: 'Tap your name so your days stand out.', prev: 'Earlier day', next: 'Later day'
+    haveCook: 'have a cook', nothing: 'Nothing typed yet', all: 'Everything to buy', buyH: 'To buy', pickMe: 'Tap your name so your days stand out.', prev: 'Earlier day', next: 'Later day',
+    copyTo: 'Copy this day to', copyHint: 'Repeats this day’s cook, meals and ingredients on the day you choose. This day stays as it is.', copiedDay: 'Copied to',
+    togetherHint: 'Both families cook this day. Each family buys half of the ingredients.', shareNote: 'Cooking together: each family buys half', shareTop: 'Days you cook together are split in half between the two lists.'
   }
 };
 const IDEAS = {
@@ -224,6 +240,13 @@ function save(coll, id, value) {
   queue = queue.then(() => apiSave(coll, id, value)).then(() => toast(t('saved'))).catch(() => toast(t('saveFail'), true)).finally(() => { pending--; });
 }
 function setDay(d, patch, rerender) { const next = Object.assign(dayOf(d), patch); (data.plan = data.plan || {})[d] = next; save('plan', d, next); if (rerender) render(); }
+/** Repeat one day (cook, meals and ingredients) on another day. The first day stays as it is. */
+function copyDay(a, b) {
+  const pb = dayOf(b); const has = pb.cook || SLOTS.some((sl) => pb[sl]) || (pb.ings || []).some((x) => x.n);
+  if (has && !window.confirm(dayLabel(b) + ' already has a plan. Replace it with ' + dayLabel(a) + '?')) { render(); return; }
+  const next = JSON.parse(JSON.stringify(dayOf(a))); (data.plan = data.plan || {})[b] = next; save('plan', b, next);
+  toast(t('copiedDay') + ' ' + dayLabel(b)); render();
+}
 function swapDays(a, b) { const pa = dayOf(a), pb = dayOf(b); data.plan[a] = pb; data.plan[b] = pa; save('plan', a, pb); save('plan', b, pa); render(); }
 function setDates(patch) { const next = Object.assign(settings(), patch); (data.settings = data.settings || {}).main = next; save('settings', 'main', next); render(); }
 const pick = (key, val) => { try { localStorage.setItem(key, val); } catch (e) { /* not fatal */ } };
@@ -258,16 +281,16 @@ function viewCal() {
     const d = iso(new Date(first.getFullYear(), first.getMonth(), n));
     if (!set.has(d)) { grid.append(h('div', { cls: 'cal-x', text: String(n) })); continue; }
     const p = dayOf(d); const filled = SLOTS.filter((s) => p[s]).length;
-    const pct = p.cook ? 28 + 24 * filled : 0; const c = p.cook === 'XH' ? 'xh' : p.cook === 'LO' ? 'lo' : '';
+    const pct = p.cook ? 28 + 24 * filled : 0; const c = cc(p.cook);
     grid.append(h('button', {
-      type: 'button', cls: 'cal-d ' + c + (pct >= 70 ? ' strong' : '') + (me && p.cook === me ? ' mine' : ''), style: p.cook ? 'background:color-mix(in srgb, var(--' + c + ') ' + pct + '%, var(--surface))' : null,
+      type: 'button', cls: 'cal-d ' + c + (pct >= 70 ? ' strong' : '') + (me && (p.cook === me || p.cook === 'BOTH') ? ' mine' : ''), style: p.cook ? 'background:color-mix(in srgb, var(--' + c + ') ' + pct + '%, var(--surface))' : null,
       'aria-label': dayLabel(d) + ', ' + (p.cook ? FAM[p.cook] : t('noCookYet')) + ', ' + filled + '/3', onclick: () => openDay(d)
     }, h('span', { text: String(n) }), h('span', { cls: 'dots' }, SLOTS.map((s) => h('i', { cls: p[s] ? 'on' : '' })))));
   }
   v.append(h('div', { cls: 'card', style: 'padding:10px' }, grid));
   const cooked = list.filter((d) => dayOf(d).cook).length;
   v.append(h('div', { cls: 'legend' },
-    h('span', null, h('span', { cls: 'sw', style: 'background:var(--xh)' }), FAM.XH), h('span', null, h('span', { cls: 'sw', style: 'background:var(--lo)' }), FAM.LO), h('span', null, h('span', { cls: 'sw' }), t('noCookYet'))));
+    h('span', null, h('span', { cls: 'sw', style: 'background:var(--xh)' }), FAM.XH), h('span', null, h('span', { cls: 'sw', style: 'background:var(--lo)' }), FAM.LO), h('span', null, h('span', { cls: 'sw', style: 'background:var(--both)' }), FAM.BOTH), h('span', null, h('span', { cls: 'sw' }), t('noCookYet'))));
   v.append(h('p', { cls: 'muted', style: 'font-size:.8rem', text: cooked + ' / ' + list.length + ' ' + t('haveCook') + '. ' + t('calHint') }));
   // the shopping button stays at the bottom of the screen so it is always in reach
   v.append(h('div', { cls: 'dock' }, h('div', { cls: 'two', style: 'max-width:560px;margin:0 auto' }, h('button', { type: 'button', cls: 'big', text: t('weekBtn'), onclick: () => { view = 'list'; render(); window.scrollTo(0, 0); } }), h('button', { type: 'button', cls: 'big', text: t('shop'), onclick: () => { view = 'shop'; render(); window.scrollTo(0, 0); } }))));
@@ -294,13 +317,15 @@ function viewDay() {
     h('button', { type: 'button', 'aria-label': t('prev'), text: '‹', disabled: i === 0, style: 'min-width:60px', onclick: () => openDay(list[i - 1]) }),
     h('h2', { style: 'text-align:center', text: dayLabel(d) }),
     h('button', { type: 'button', 'aria-label': t('next'), text: '›', disabled: i === list.length - 1, style: 'min-width:60px', onclick: () => openDay(list[i + 1]) })));
-  const card = h('div', { cls: 'card ' + (p.cook === 'XH' ? 'xh' : p.cook === 'LO' ? 'lo' : '') });
-  card.append(h('div', { cls: 'two', role: 'group', 'aria-label': t('who') }, ['XH', 'LO'].map((k) => h('button', { type: 'button', cls: k.toLowerCase(), 'aria-pressed': String(p.cook === k), text: FAM[k], onclick: () => setDay(d, { cook: p.cook === k ? '' : k }, true) }))));
+  const card = h('div', { cls: 'card ' + (cc(p.cook)) });
+  card.append(h('div', { cls: 'two three', role: 'group', 'aria-label': t('who') }, ['XH', 'LO', 'BOTH'].map((k) => h('button', { type: 'button', cls: k.toLowerCase(), 'aria-pressed': String(p.cook === k), text: FAM[k], onclick: () => setDay(d, { cook: p.cook === k ? '' : k }, true) }))));
+  if (p.cook === 'BOTH') card.append(h('p', { cls: 'muted', style: 'font-size:.75rem;margin:0', text: t('togetherHint') }));
   SLOTS.forEach((s) => card.append(h('label', null, t(s), h('input', { type: 'text', id: s + '-' + d, value: p[s], list: 'dl-' + s, autocomplete: 'off', placeholder: t('typeHere'), onchange: (e) => { const name = e.target.value.trim(); if (name) remember(s, name, null); setDay(d, { [s]: name }, false); } }))));
   card.append(ingEditor(d, p));
   v.append(card);
   const others = list.filter((x) => x !== d);
   v.append(h('div', { cls: 'card' }, h('label', null, t('moveTo'), h('select', { id: 'move-' + d, onchange: (e) => { const x = e.target.value; e.target.value = ''; if (x) { swapDays(d, x); openDay(x); } } }, h('option', { value: '', text: t('swapPick') }), others.map((x) => h('option', { value: x, text: dayLabel(x) + (dayOf(x).cook || SLOTS.some((sl) => dayOf(x)[sl]) ? '' : ' (empty)') })))), h('p', { cls: 'muted', style: 'font-size:.75rem', text: t('moveHint') })));
+  v.append(h('div', { cls: 'card' }, h('label', null, t('copyTo'), h('select', { id: 'copy-' + d, onchange: (e) => { const x = e.target.value; e.target.value = ''; if (x) copyDay(d, x); } }, h('option', { value: '', text: t('swapPick') }), others.map((x) => h('option', { value: x, text: dayLabel(x) + (dayOf(x).cook || SLOTS.some((sl) => dayOf(x)[sl]) ? ' (has a plan)' : ' (empty)') })))), h('p', { cls: 'muted', style: 'font-size:.75rem', text: t('copyHint') })));
   const mem = []; SLOTS.forEach((sl) => remembered(sl).forEach((m) => mem.push([sl, slug(m.name), t(sl) + ': ' + m.name])));
   v.append(h('details', null, h('summary', { text: t('more') }), h('div', { style: 'display:flex;flex-direction:column;gap:10px' },
     mem.length ? h('label', null, t('forget'), h('select', { onchange: (e) => { const val = e.target.value; e.target.value = ''; if (!val) return; const [sl, k] = val.split('|'); forget(sl, k); render(); } }, h('option', { value: '', text: t('forgetPick') }), mem.map(([sl, k, label]) => h('option', { value: sl + '|' + k, text: label })))) : null,
@@ -369,12 +394,12 @@ function viewList() {
     const fmt = (x, mo) => x.toLocaleDateString(loc(), mo ? { day: 'numeric', month: 'short' } : { day: 'numeric' });
     v.append(h('h3', { cls: 'wk', text: w.days.length === 1 ? fmt(a, true) : a.getMonth() === b.getMonth() ? fmt(a, false) + ' \u2013 ' + fmt(b, true) : fmt(a, true) + ' \u2013 ' + fmt(b, true) }));
     w.days.forEach((d) => {
-      const p = dayOf(d); const c = p.cook === 'XH' ? 'xh' : p.cook === 'LO' ? 'lo' : ''; const dt = new Date(d + 'T00:00:00');
+      const p = dayOf(d); const c = cc(p.cook); const dt = new Date(d + 'T00:00:00');
       const buy = p.ings.filter((x) => x.n).map(itemLine);
-      v.append(h('div', { cls: 'rdwrap' }, h('button', { type: 'button', cls: 'rowday card ' + c + (me && p.cook === me ? ' mine' : '') + (moveFrom === d ? ' moving' : ''), 'aria-label': (moveFrom && moveFrom !== d ? 'Move here: ' : '') + dayLabel(d), onclick: () => { if (Date.now() - lastDrag < 500) return; if (moveFrom) { const a = moveFrom; moveFrom = ''; if (a !== d) swapDays(a, d); else render(); } else openDay(d); } },
+      v.append(h('div', { cls: 'rdwrap' }, h('button', { type: 'button', cls: 'rowday card ' + c + (me && (p.cook === me || p.cook === 'BOTH') ? ' mine' : '') + (moveFrom === d ? ' moving' : ''), 'aria-label': (moveFrom && moveFrom !== d ? 'Move here: ' : '') + dayLabel(d), onclick: () => { if (Date.now() - lastDrag < 500) return; if (moveFrom) { const a = moveFrom; moveFrom = ''; if (a !== d) swapDays(a, d); else render(); } else openDay(d); } },
         h('span', { cls: 'rd-d' }, h('small', { text: dt.toLocaleDateString(loc(), { weekday: 'short' }).toUpperCase() }), h('b', { cls: d === todayISO ? 'today' : '', text: String(dt.getDate()) })),
         h('span', { cls: 'rd-m' },
-          h('span', { cls: 'rd-who ' + c, text: p.cook ? FAM[p.cook] + ' ' + t('cooks') : t('noCookYet') }),
+          h('span', { cls: 'rd-who ' + c, text: p.cook ? cookText(p.cook) : t('noCookYet') }),
           SLOTS.map((sl) => h('div', { cls: 'rd-slot', 'data-day': d, 'data-slot': sl }, p[sl] ? h('span', { cls: 'grip', role: 'img', 'aria-label': 'Hold and drag to move this meal', text: '\u22ee\u22ee', onpointerdown: (e) => startDrag(e, d, sl) }) : null, h('i', { text: t(sl) }), p[sl] ? p[sl] : h('span', { cls: 'rd-add', text: '+ ' + t('add') }))),
           null)),
       moveFrom ? null : h('button', { type: 'button', cls: 'small rd-move', text: t('move'), 'aria-label': t('move') + ' ' + dayLabel(d), onclick: () => { moveFrom = d; render(); } }), buy.length ? ingToggle(d, buy) : null));
@@ -386,7 +411,7 @@ function viewList() {
 /* ---- ingredients: an amount box and a name box per ingredient; English and Afrikaans names are joined so the same thing is never listed twice ---- */
 const DICT = [
   ['Eggs', 'eiers'], ['Bread', 'brood'], ['Milk', 'melk'], ['Cheese', 'kaas'], ['Butter', 'botter'], ['Sugar', 'suiker'], ['Salt', 'sout'], ['Pepper', 'peper'], ['Oil', 'olie'], ['Coffee', 'koffie'], ['Tea', 'tee'],
-  ['Bacon', 'spek'], ['Chicken', 'hoender'], ['Mince', 'maalvleis'], ['Boerewors', 'boerewors'], ['Sausages', 'worsies', 'viennas', 'vienna sausages'], ['Lamb chops', 'lamskotelette', 'lamsrib'], ['Rump steak', 'rump', 'biefstuk'], ['Steak', 'steak'],
+  ['Bacon', 'spek'], ['Chicken', 'hoender'], ['Mince', 'maalvleis'], ['Boerewors', 'boerewors'], ["Vienna's", "Vienna's", 'viennas', 'worsies', 'sausages', 'vienna sausages'], ['Lamb chops', 'lamskotelette', 'lamsrib'], ['Rump steak', 'rump', 'biefstuk'], ['Steak', 'steak'],
   ['Pork chops', 'varktjops', 'varkvleis'], ['Ham', 'ham'], ['Potatoes', 'aartappels'], ['Tomatoes', 'tamaties'], ['Onions', 'uie', 'rooi uie', 'red onion'], ['Garlic', 'knoffel'], ['Green salad', 'groenslaai'], ['Lettuce', 'blaarslaai', 'slaai'],
   ['Cucumber', 'komkommer'], ['Carrots', 'wortels'], ['Cabbage', 'kool'], ['Mushrooms', 'sampioene'], ['Sweetcorn', 'mielies'], ['Rice', 'rys'], ['Pasta', 'pasta'], ['Flour', 'meel'], ['Maize meal', 'mieliemeel', 'pap'],
   ['Apples', 'appels'], ['Bananas', 'piesangs'], ['Oranges', 'lemoene'], ['Lemons', 'suurlemoene'], ['Yoghurt', 'jogurt'], ['Cream', 'room'], ['Rolls', 'broodjies'], ['Hotdog rolls', 'worsbroodjies', 'hotdog buns'], ['Braaibroodjies', 'braaibroodjies'],
@@ -403,7 +428,7 @@ function canon(name) {
   return { key, en: cap(typed), af: '', known: false, label: cap(typed) };
 }
 const RATES = {
-  Eggs: [2, ''], Bread: [0.15, 'loaf'], Milk: [0.1, 'l'], Cheese: [0.04, 'kg'], Butter: [0.02, 'kg'], Bacon: [0.08, 'kg'], Chicken: [0.3, 'kg'], Mince: [0.15, 'kg'], Boerewors: [0.25, 'kg'], Sausages: [0.1, 'kg'],
+  Eggs: [2, ''], Bread: [0.15, 'loaf'], Milk: [0.1, 'l'], Cheese: [0.04, 'kg'], Butter: [0.02, 'kg'], Bacon: [0.08, 'kg'], Chicken: [0.3, 'kg'], Mince: [0.15, 'kg'], Boerewors: [0.25, 'kg'], "Vienna's": [0.1, 'kg'],
   'Lamb chops': [0.3, 'kg'], 'Rump steak': [0.3, 'kg'], Steak: [0.3, 'kg'], 'Pork chops': [0.3, 'kg'], Ham: [0.04, 'kg'], Potatoes: [0.2, 'kg'], Tomatoes: [0.1, 'kg'], Onions: [0.05, 'kg'], 'Green salad': [0.1, 'head'],
   Lettuce: [0.1, 'head'], Cucumber: [0.05, 'kg'], Carrots: [0.05, 'kg'], Cabbage: [0.08, 'kg'], Mushrooms: [0.05, 'kg'], Sweetcorn: [0.5, ''], Rice: [0.08, 'kg'], Pasta: [0.1, 'kg'], 'Maize meal': [0.08, 'kg'],
   Apples: [1, ''], Bananas: [1, ''], Oranges: [1, ''], Rolls: [1.5, ''], 'Hotdog rolls': [1.5, ''], Braaibroodjies: [1.5, ''], Charcoal: [0.6, 'kg'], Juice: [0.25, 'l'], Chips: [0.05, 'kg'], Biscuits: [0.03, 'kg'],
@@ -420,6 +445,8 @@ function usualAmount(en) {
   return String(Math.max(1, Math.round(v)));
 }
 const itemLine = (x) => (x.q ? x.q + ' ' : '') + x.n;
+/** On a day cooked together each family buys half: a number is halved, anything else is left as typed. */
+const shareQ = (q) => { const a = parseAmount(q); return a.num == null ? q : r2(a.num / 2) + (a.unit ? ' ' + a.unit : ''); };
 const FRAC = { '\u00bc': 0.25, '\u00bd': 0.5, '\u00be': 0.75 };
 function numOf(str) {
   const t = String(str).trim().replace(',', '.'); let m;
@@ -540,9 +567,10 @@ function viewShop() {
   const modes = h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px' }, [['plain', 'Shopping list'], ['days', 'By day'], ['staples', 'Staples']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(shopMode === k), style: 'padding:0 4px;font-size:.85rem', text: l, onclick: () => { shopMode = k; render(); } })));
   if (shopMode === 'staples') { v.append(modes, viewStaples()); return v; }
   v.append(h('div', { cls: 'two' }, ['XH', 'LO'].map((k) => h('button', { type: 'button', cls: k.toLowerCase(), 'aria-pressed': String(fam === k), text: t('shopFor') + ' ' + FAM[k], onclick: () => { shopFam = k; render(); } }))));
-  const all = days(); const cookDays = all.filter((d) => dayOf(d).cook === fam);
+  const all = days(); const cookDays = all.filter((d) => dayOf(d).cook === fam || dayOf(d).cook === 'BOTH');
   const none = all.filter((d) => !dayOf(d).cook).length;
   if (none) v.append(h('p', { cls: 'warn', text: none + ' ' + t('missing') }));
+  if (cookDays.some((d) => dayOf(d).cook === 'BOTH')) v.append(h('p', { cls: 'muted', style: 'font-size:.8rem;margin:0', text: t('shareTop') }));
   v.append(modes);
   const mine = stapleList().filter((s) => s.who === fam || s.who === 'BOTH');
   if (!cookDays.length && !mine.length) { v.append(h('div', { cls: 'card', text: t('noCook') })); return v; }
@@ -557,10 +585,11 @@ function viewShop() {
   const buy = new Map();
   byDay.forEach(([d, ls]) => ls.forEach((x) => {
     if (isStaple(x.n)) return;
+    const half = dayOf(d).cook === 'BOTH' ? 0.5 : 1;
     const c = canon(x.n); const a = parseAmount(x.q); const base = a.num != null && BASE[a.unit] ? BASE[a.unit] : null; const unit = base ? base[0] : (a.unit || (a.num != null ? DEFUNIT[c.en] || '' : ''));
     const k = c.key + '|' + unit;
     const m = buy.get(k) || { c, unit, num: 0, hasNum: false, notes: new Set(), keys: [] };
-    if (a.num != null) { m.num += base ? a.num * base[1] : a.num; m.hasNum = true; } else if (a.raw) m.notes.add(a.raw);
+    if (a.num != null) { m.num += (base ? a.num * base[1] : a.num) * half; m.hasNum = true; } else if (a.raw) m.notes.add(a.raw);
     m.keys.push(tkey(x, d)); buy.set(k, m);
   }));
   const shopItems = [...buy.values()].map((m) => ({ text: m.c.label, keys: m.keys, name: m.c.en, amount: [m.hasNum ? fmtTotal(m.num, m.unit) : '', [...m.notes].join(', ')].filter(Boolean).join(', ') })).sort((a, b) => a.name.localeCompare(b.name));
@@ -590,16 +619,18 @@ function viewShop() {
     v.append(h('div', { cls: 'row between' }, h('span', { cls: 'muted', style: 'font-size:.85rem', text: 'What each day needs' }), counter));
     byDay.forEach(([d, ls]) => {
       const p = dayOf(d); const menu = SLOTS.filter((sl) => p[sl]).map((sl) => t(sl) + ': ' + p[sl]);
-      v.append(h('div', { cls: 'card ' + fam.toLowerCase() }, h('h2', { text: dayLabel(d) }),
+      const together = p.cook === 'BOTH';
+      v.append(h('div', { cls: 'card ' + (together ? 'both' : fam.toLowerCase()) }, h('h2', { text: dayLabel(d) }),
+        together ? h('p', { style: 'font-size:.8rem;font-weight:700;color:var(--both);margin:0', text: t('shareNote') }) : null,
         menu.length ? h('p', { cls: 'muted', style: 'font-size:.85rem', text: menu.join(' · ') }) : null,
-        ls.length ? h('ul', { cls: 'tick' }, ls.map((x) => tickRow(canon(x.n).label, [tkey(x, d)], x.q, isStaple(x.n) ? 'staple' : null))) : h('p', { cls: 'muted', text: t('nothing') })));
+        ls.length ? h('ul', { cls: 'tick' }, ls.map((x) => tickRow(canon(x.n).label, [tkey(x, d)], together ? shareQ(x.q) : x.q, isStaple(x.n) ? 'staple' : null))) : h('p', { cls: 'muted', text: t('nothing') })));
     });
     v.append(clearBtn);
   }
   recount();
   const text = () => (shopMode === 'plain'
     ? FAM[fam] + ' shopping\n' + shopItems.map((m) => '- ' + m.text + (m.amount ? '  ' + m.amount : '')).join('\n') + (stapleItems.length ? '\n\nStaples to buy\n' + stapleItems.map((m) => '- ' + m.text + (m.amount ? '  ' + m.amount : '')).join('\n') : '')
-    : FAM[fam] + ' shopping, by day\n' + byDay.filter(([, ls]) => ls.length).map(([d, ls]) => dayLabel(d) + '\n' + ls.map((x) => '- ' + itemLine(x)).join('\n')).join('\n\n'));
+    : FAM[fam] + ' shopping, by day\n' + byDay.filter(([, ls]) => ls.length).map(([d, ls]) => dayLabel(d) + '\n' + ls.map((x) => '- ' + itemLine(dayOf(d).cook === 'BOTH' ? Object.assign({}, x, { q: shareQ(x.q) }) : x)).join('\n')).join('\n\n'));
   const b = h('button', { type: 'button', cls: 'big', text: t('copy') });
   b.addEventListener('click', () => { const ok = () => { b.textContent = t('copied'); setTimeout(() => { b.textContent = t('copy'); }, 1800); }; try { navigator.clipboard.writeText(text()).then(ok, () => toast(t('saveFail'), true)); } catch (e) { toast(t('saveFail'), true); } });
   v.append(b);
