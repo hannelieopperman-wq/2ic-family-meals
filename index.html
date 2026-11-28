@@ -90,15 +90,6 @@ const T = {
     badLink: 'This link does not work. Please ask Hannelie for the right one.', closed: 'This plan is closed. Thank you!', loading: 'Loading...', offline: 'Could not reach the plan. We will keep trying.',
     dates: 'Change the first and last day', from: 'First day', to: 'Last day', back: 'Back', calHint: 'Tap a day. Darker means more filled in.', noCookYet: 'No cook yet',
     haveCook: 'have a cook', nothing: 'Nothing typed yet', all: 'Everything to buy', buyH: 'To buy', pickMe: 'Tap your name so your days stand out.', prev: 'Earlier day', next: 'Later day'
-  },
-  af: {
-    title: 'Familie Spyskaart', iam: 'Ek is', who: 'Wie kook?', brunch: 'Ontbyt', lunch: 'Middagete', supper: 'Aandete', typeHere: 'Tik wat ons maak',
-    buy: 'Goed om te koop', buyHint: 'Enige winkel. Een ding per reël.', more: 'Meer', swap: 'Ruil hierdie dag met', swapPick: 'Kies ’n dag',
-    clear: 'Maak die dag leeg', clearAgain: 'Tik weer om leeg te maak', saved: 'Gestoor ✓', saveFail: 'Kon nie stoor nie. Kyk of jy internet het en probeer weer.',
-    shop: 'Inkopielyste', shopFor: 'Lys vir', copy: 'Kopieer die lys', copied: 'Gekopieer', noCook: 'Nog geen kookdae gekies nie.', missing: 'dae het nog geen kok nie',
-    badLink: 'Hierdie skakel werk nie. Vra asseblief vir Hannelie vir die regte een.', closed: 'Hierdie plan is gesluit. Dankie!', loading: 'Laai...', offline: 'Kon nie by die plan uitkom nie. Ons probeer weer.',
-    dates: 'Verander die eerste en laaste dag', from: 'Eerste dag', to: 'Laaste dag', back: 'Terug', calHint: 'Tik ’n dag. Donkerder beteken meer ingevul.', noCookYet: 'Nog geen kok nie',
-    haveCook: 'het ’n kok', nothing: 'Nog niks getik nie', all: 'Alles om te koop', buyH: 'Om te koop', pickMe: 'Tik jou naam sodat jou dae uitstaan.', prev: 'Vroeër dag', next: 'Later dag'
   }
 };
 const IDEAS = {
@@ -107,8 +98,8 @@ const IDEAS = {
   supper: ['Braai: boerewors', 'Braai: lamb chops', 'Braai: rump steak', 'Braai: chicken wings', 'Potato salad', 'Green salad', 'Garlic bread', 'Pap and tomato sauce', 'Coleslaw']
 };
 
-let lang = 'en', me = '', view = 'cal', cur = '', month = '', shopFam = '', status = 'loading', confirmClear = '';
-try { lang = localStorage.getItem('fm-lang') || 'en'; me = localStorage.getItem('fm-me') || ''; } catch (e) { /* not fatal */ }
+const lang = 'en'; let me = '', view = 'cal', cur = '', month = '', shopFam = '', status = 'loading', confirmClear = '';
+try { me = localStorage.getItem('fm-me') || ''; } catch (e) { /* not fatal */ }
 let data = { settings: {}, plan: {} };
 let pending = 0, queue = Promise.resolve(), toastTimer = 0, lastJson = '';
 
@@ -127,7 +118,7 @@ function h(tag, p, ...kids) {
 const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const settings = () => Object.assign({ start: '2026-12-20', end: '2027-01-07', title: '' }, (data.settings && data.settings.main) || {});
 const title = () => settings().title || t('title');
-const loc = () => (lang === 'af' ? 'af-ZA' : 'en-ZA');
+const loc = () => 'en-ZA';
 function days() {
   const s = settings(); const out = [];
   const a = new Date(s.start + 'T00:00:00'), b = new Date(s.end + 'T00:00:00');
@@ -171,8 +162,7 @@ const pick = (key, val) => { try { localStorage.setItem(key, val); } catch (e) {
 /* ---- screens ---- */
 function topBar(back) {
   return h('div', { cls: 'row between' },
-    back ? h('button', { type: 'button', cls: 'small', text: '‹ ' + t('back'), onclick: () => { view = 'cal'; render(); window.scrollTo(0, 0); } }) : h('h1', { text: title() }),
-    h('div', { cls: 'row', role: 'group', 'aria-label': 'Language' }, [['en', 'EN'], ['af', 'AF']].map(([k, l]) => h('button', { type: 'button', cls: 'small', 'aria-pressed': String(lang === k), 'aria-label': k === 'en' ? 'English' : 'Afrikaans', text: l, onclick: () => { lang = k; pick('fm-lang', k); render(); } }))));
+    back ? h('button', { type: 'button', cls: 'small', text: '‹ ' + t('back'), onclick: () => { view = 'cal'; render(); window.scrollTo(0, 0); } }) : h('h1', { text: title() }));
 }
 const whoRow = () => h('div', { cls: 'row' }, h('span', { cls: 'muted', style: 'font-weight:700', text: t('iam') }), ...['XH', 'LO'].map((k) => h('button', { type: 'button', cls: 'grow ' + k.toLowerCase(), 'aria-pressed': String(me === k), text: FAM[k], onclick: () => { me = me === k ? '' : k; pick('fm-me', me); render(); } })));
 
