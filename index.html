@@ -391,7 +391,7 @@ const DICT = [
   ['Cucumber', 'komkommer'], ['Carrots', 'wortels'], ['Cabbage', 'kool'], ['Mushrooms', 'sampioene'], ['Sweetcorn', 'mielies'], ['Rice', 'rys'], ['Pasta', 'pasta'], ['Flour', 'meel'], ['Maize meal', 'mieliemeel', 'pap'],
   ['Apples', 'appels'], ['Bananas', 'piesangs'], ['Oranges', 'lemoene'], ['Lemons', 'suurlemoene'], ['Yoghurt', 'jogurt'], ['Cream', 'room'], ['Rolls', 'broodjies'], ['Hotdog rolls', 'worsbroodjies', 'hotdog buns'], ['Braaibroodjies', 'braaibroodjies'],
   ['Charcoal', 'houtskool'], ['Firelighters', 'vuurmakers'], ['Ice', 'ys'], ['Cooldrink', 'koeldrank'], ['Juice', 'vrugtesap', 'sap'], ['Water', 'water'], ['Chips', 'skyfies'], ['Biscuits', 'koekies'], ['Rusks', 'beskuit'], ['Jam', 'konfyt'],
-  ['Peanut butter', 'grondboontjiebotter'], ['Tomato sauce', 'tamatiesous'], ['Mayonnaise', 'mayo'], ['Marshmallows', 'malvalekkers'], ['Spices', 'speserye'], ['Foil', 'foelie'], ['Cherry tomatoes', 'cherry tamaties'], ['Olives', 'olywe'], ['Feta', 'feta'], ['Chickpeas', 'kekerertjies'], ['Salad dressing', 'slaaisous'], ['Napkins', 'servette'], ['Toilet paper', 'toiletpapier']
+  ['Peanut butter', 'grondboontjiebotter'], ['Tomato sauce', 'tamatiesous'], ['Mayonnaise', 'mayo'], ['Marshmallows', 'malvalekkers'], ['Spices', 'speserye'], ['Foil', 'foelie'], ['Cherry tomatoes', 'cherry tamaties'], ['Olives', 'olywe'], ['Feta', 'feta'], ['Chickpeas', 'kekerertjies'], ['Salad dressing', 'slaaisous'], ['Tomato & onion mix', 'tamatie en uie mix', 'tomato and onion mix', 'tomato onion mix', 'tamatie en ui mix', 'tamatie uie mix'], ['Napkins', 'servette'], ['Toilet paper', 'toiletpapier']
 ];
 const sing = (w) => (/ies$/.test(w) && w.length > 4 ? w.slice(0, -3) + 'y' : /(oes|ches|shes|xes)$/.test(w) ? w.slice(0, -2) : /s$/.test(w) && !/ss$/.test(w) && w.length > 3 ? w.slice(0, -1) : w);
 const normName = (t) => String(t).toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9à-ÿ ]+/g, ' ').trim().split(/\s+/).filter(Boolean).map(sing).join(' ');
@@ -436,13 +436,15 @@ function parseAmount(q) {
   if (num == null) return { num: null, unit: '', raw };
   return { num, unit: m[2] ? (QUNIT[m[2].toLowerCase()] || m[2].toLowerCase()) : '', raw: '' };
 }
-const COUNTABLE = new Set(['', 'bottle', 'pack', 'loaf', 'tin', 'box', 'bag', 'bunch', 'head', 'dozen']);
+const DEFUNIT = { 'Tomato & onion mix': 'can' }; // an item that always comes in one kind of pack: a plain number means that pack
+const PLUR = { loaf: 'loaves', can: 'cans', bottle: 'bottles', pack: 'packs', bag: 'bags', box: 'boxes', bunch: 'bunches', head: 'heads', tin: 'tins' };
+const COUNTABLE = new Set(['', 'can', 'bottle', 'pack', 'loaf', 'tin', 'box', 'bag', 'bunch', 'head', 'dozen']);
 /** A total as you would buy it: weights and volumes stay exact; things you buy whole round up, and say what was actually needed. */
 function fmtTotal(num, unit) {
   if (unit === 'g' || unit === 'ml' || unit === 'kg' || unit === 'l') return fmtQty(num, unit);
   if (!COUNTABLE.has(unit)) return r2(num) + ' ' + unit;
   const n = Math.ceil(num - 0.0001); const exact = Math.abs(num - n) > 0.0001;
-  return n + (unit ? ' ' + unit : '') + (exact ? ' (' + r2(num) + ' needed)' : '');
+  return n + (unit ? ' ' + (n > 1 ? PLUR[unit] || unit : unit) : '') + (exact ? ' (' + r2(num) + ' needed)' : '');
 }
 function legacyToIng(line) { const p = parseQty(line); return p.qty == null ? { q: '', n: String(line).trim() } : { q: r2(p.qty) + (p.unit ? ' ' + p.unit : ''), n: p.name }; }
 const focusIng = (d, i) => setTimeout(() => { const el = document.getElementById('nm-' + d + '-' + i); if (el) el.focus(); }, 60);
@@ -469,7 +471,7 @@ function ingEditor(d, p) {
 }
 
 /* ---- amounts ---- */
-const QUNIT = { kg: 'kg', g: 'g', l: 'l', litre: 'l', litres: 'l', liter: 'l', liters: 'l', ml: 'ml', pack: 'pack', packs: 'pack', packet: 'pack', packets: 'pack', loaf: 'loaf', loaves: 'loaf', bunch: 'bunch', bunches: 'bunch', tin: 'tin', tins: 'tin', can: 'tin', cans: 'tin', bottle: 'bottle', bottles: 'bottle', box: 'box', boxes: 'box', bag: 'bag', bags: 'bag', dozen: 'dozen' };
+const QUNIT = { kg: 'kg', g: 'g', l: 'l', litre: 'l', litres: 'l', liter: 'l', liters: 'l', ml: 'ml', pack: 'pack', packs: 'pack', packet: 'pack', packets: 'pack', loaf: 'loaf', loaves: 'loaf', bunch: 'bunch', bunches: 'bunch', tin: 'can', tins: 'can', can: 'can', cans: 'can', bottle: 'bottle', bottles: 'bottle', box: 'box', boxes: 'box', bag: 'bag', bags: 'bag', dozen: 'dozen' };
 const BASE = { kg: ['g', 1000], g: ['g', 1], l: ['ml', 1000], ml: ['ml', 1] };
 const r2 = (n) => String(Math.round(n * 100) / 100);
 const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
@@ -555,7 +557,7 @@ function viewShop() {
   const buy = new Map();
   byDay.forEach(([d, ls]) => ls.forEach((x) => {
     if (isStaple(x.n)) return;
-    const c = canon(x.n); const a = parseAmount(x.q); const base = a.num != null && BASE[a.unit] ? BASE[a.unit] : null; const unit = base ? base[0] : a.unit;
+    const c = canon(x.n); const a = parseAmount(x.q); const base = a.num != null && BASE[a.unit] ? BASE[a.unit] : null; const unit = base ? base[0] : (a.unit || (a.num != null ? DEFUNIT[c.en] || '' : ''));
     const k = c.key + '|' + unit;
     const m = buy.get(k) || { c, unit, num: 0, hasNum: false, notes: new Set(), keys: [] };
     if (a.num != null) { m.num += base ? a.num * base[1] : a.num; m.hasNum = true; } else if (a.raw) m.notes.add(a.raw);
