@@ -34,6 +34,22 @@ button { min-height: 56px; padding: 0 14px; border-radius: 16px; border: 2px sol
 button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 button.xh[aria-pressed="true"] { background: var(--xh); border-color: var(--xh); color: #fff; }
 button.lo[aria-pressed="true"] { background: var(--lo); border-color: var(--lo); color: #fff; }
+.wk { font-weight: 800; font-size: 1rem; padding: 14px 4px 6px; }
+.rowday { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 10px; align-items: start; text-align: left; width: 100%; min-height: 0; padding: 12px 12px; font-weight: 500; border-radius: 14px; border-left: 8px solid var(--line); }
+.rowday.xh { border-left-color: var(--xh); }
+.rowday.lo { border-left-color: var(--lo); }
+.rowday.mine { box-shadow: 0 0 0 3px var(--ink); }
+.rd-d { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.rd-d small { font-size: .65rem; font-weight: 800; letter-spacing: .06em; color: var(--muted); }
+.rd-d b { font-size: 1.15rem; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; }
+.rd-d b.today { background: var(--ink); color: var(--bg); }
+.rd-m { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rd-m div { font-size: .85rem; overflow-wrap: anywhere; }
+.rd-m i { font-style: normal; font-size: .65rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+.rd-who { font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.rd-who.xh { color: var(--xh); }
+.rd-who.lo { color: var(--lo); }
+.rd-add { color: var(--muted); }
 button.big { min-height: 64px; width: 100%; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 button.small { min-height: 44px; font-size: .8rem; padding: 0 12px; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
@@ -84,7 +100,7 @@ const FAM = { XH: 'XanHan', LO: 'Landi&Oums' };
 const T = {
   en: {
     title: 'Family Meals', iam: 'I am', who: 'Who cooks?', brunch: 'Brunch', lunch: 'Lunch', supper: 'Supper', typeHere: 'Type what we are making',
-    buy: 'Things to buy', buyHint: 'Any shop. One thing per line.', more: 'More', swap: 'Swap this day with', swapPick: 'Choose a day',
+    buy: 'Other things to buy', weekBtn: 'Week by week', weekly: 'Week by week', weeklyHint: 'Everything planned, meal by meal. Tap a day to change it.', cooks: 'cooks', add: 'Add', buyFor: 'What to buy for it (optional)', addBuy: '+ What to buy for this', forget: 'Forget a remembered meal', forgetPick: 'Choose a meal', moveTo: 'Move this day to', moveHint: 'If that day is empty the plan moves there. If not, the two days swap.', buyHint: 'Any shop. One thing per line.', more: 'More', swap: 'Swap this day with', swapPick: 'Choose a day',
     clear: 'Empty this day', clearAgain: 'Tap again to empty', saved: 'Saved ✓', saveFail: 'Could not save. Check your internet and try again.',
     shop: 'Shopping lists', shopFor: 'List for', copy: 'Copy the list', copied: 'Copied', noCook: 'No cooking days chosen yet.', missing: 'days still have no cook',
     badLink: 'This link does not work. Please ask Hannelie for the right one.', closed: 'This plan is closed. Thank you!', loading: 'Loading...', offline: 'Could not reach the plan. We will keep trying.',
@@ -100,7 +116,7 @@ const IDEAS = {
 
 const lang = 'en'; let me = '', view = 'cal', cur = '', month = '', shopFam = '', status = 'loading', confirmClear = '';
 try { me = localStorage.getItem('fm-me') || ''; } catch (e) { /* not fatal */ }
-let data = { settings: {}, plan: {} };
+let data = { settings: {}, plan: {}, memory: {} };
 let pending = 0, queue = Promise.resolve(), toastTimer = 0, lastJson = '';
 
 const $ = (id) => document.getElementById(id);
@@ -128,9 +144,25 @@ function days() {
 }
 const dayLabel = (d) => new Date(d + 'T00:00:00').toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' });
 const shortLabel = (d) => new Date(d + 'T00:00:00').toLocaleDateString(loc(), { day: 'numeric', month: 'short' });
-const dayOf = (d) => Object.assign({ cook: '', brunch: '', lunch: '', supper: '', buy: '' }, (data.plan && data.plan[d]) || {});
+const dayOf = (d) => Object.assign({ cook: '', brunch: '', lunch: '', supper: '', buy: '', brunchBuy: '', lunchBuy: '', supperBuy: '' }, (data.plan && data.plan[d]) || {});
 const lines = (s) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
 const SLOTS = ['brunch', 'lunch', 'supper'];
+const openBuy = {};
+const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'x';
+const items = (s) => String(s || '').split(/[\n,]/).map((x) => x.trim()).filter(Boolean);
+const memItems = (slot) => Object.assign({}, (data.memory && data.memory[slot] && data.memory[slot].items) || {});
+const remembered = (slot) => Object.values(memItems(slot)).sort((a, b) => (b.n || 0) - (a.n || 0) || (b.at || 0) - (a.at || 0));
+/** Remember a meal once (same name, any capitals, is the same meal). Typing it again counts it as used; `buy` updates what to buy for it. */
+function remember(slot, name, buy) {
+  name = String(name || '').trim(); if (!name) return null;
+  const all = memItems(slot); const key = slug(name); const old = all[key];
+  all[key] = { name: old ? old.name : name, buy: buy != null ? String(buy).slice(0, 200) : old ? old.buy || '' : '', n: (old ? old.n || 0 : 0) + (buy == null ? 1 : 0), at: Date.now() };
+  const keys = Object.keys(all);
+  if (keys.length > 40) keys.sort((a, b) => (all[a].n || 0) - (all[b].n || 0) || (all[a].at || 0) - (all[b].at || 0)).slice(0, keys.length - 40).forEach((k) => { delete all[k]; });
+  (data.memory = data.memory || {})[slot] = { items: all }; save('memory', slot, { items: all });
+  return all[key];
+}
+function forget(slot, key) { const all = memItems(slot); delete all[key]; (data.memory = data.memory || {})[slot] = { items: all }; save('memory', slot, { items: all }); }
 
 /* ---- store ---- */
 async function apiLoad() {
@@ -201,7 +233,7 @@ function viewCal() {
     h('span', null, h('span', { cls: 'sw', style: 'background:var(--xh)' }), FAM.XH), h('span', null, h('span', { cls: 'sw', style: 'background:var(--lo)' }), FAM.LO), h('span', null, h('span', { cls: 'sw' }), t('noCookYet'))));
   v.append(h('p', { cls: 'muted', style: 'font-size:.8rem', text: cooked + ' / ' + list.length + ' ' + t('haveCook') + '. ' + t('calHint') }));
   // the shopping button stays at the bottom of the screen so it is always in reach
-  v.append(h('div', { cls: 'dock' }, h('button', { type: 'button', cls: 'big', text: t('shop'), onclick: () => { view = 'shop'; render(); window.scrollTo(0, 0); } })));
+  v.append(h('div', { cls: 'dock' }, h('div', { cls: 'two', style: 'max-width:560px;margin:0 auto' }, h('button', { type: 'button', cls: 'big', text: t('weekBtn'), onclick: () => { view = 'list'; render(); window.scrollTo(0, 0); } }), h('button', { type: 'button', cls: 'big', text: t('shop'), onclick: () => { view = 'shop'; render(); window.scrollTo(0, 0); } }))));
   const s = settings();
   v.append(h('details', null, h('summary', { text: t('dates') }), h('div', { cls: 'two' },
     h('label', null, t('from'), h('input', { type: 'date', value: s.start, onchange: (e) => { if (e.target.value) setDates({ start: e.target.value }); } })),
@@ -215,20 +247,55 @@ function viewDay() {
   const p = dayOf(d);
   const v = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
   v.append(topBar(true));
-  SLOTS.forEach((s) => v.append(h('datalist', { id: 'dl-' + s }, IDEAS[s].map((x) => h('option', { value: x })))));
+  SLOTS.forEach((s) => { const names = remembered(s).map((m) => m.name); IDEAS[s].forEach((x) => { if (!names.some((n) => slug(n) === slug(x))) names.push(x); }); v.append(h('datalist', { id: 'dl-' + s }, names.map((x) => h('option', { value: x })))); });
   v.append(h('div', { cls: 'row between' },
     h('button', { type: 'button', 'aria-label': t('prev'), text: '‹', disabled: i === 0, style: 'min-width:60px', onclick: () => openDay(list[i - 1]) }),
     h('h2', { style: 'text-align:center', text: dayLabel(d) }),
     h('button', { type: 'button', 'aria-label': t('next'), text: '›', disabled: i === list.length - 1, style: 'min-width:60px', onclick: () => openDay(list[i + 1]) })));
   const card = h('div', { cls: 'card ' + (p.cook === 'XH' ? 'xh' : p.cook === 'LO' ? 'lo' : '') });
   card.append(h('div', { cls: 'two', role: 'group', 'aria-label': t('who') }, ['XH', 'LO'].map((k) => h('button', { type: 'button', cls: k.toLowerCase(), 'aria-pressed': String(p.cook === k), text: FAM[k], onclick: () => setDay(d, { cook: p.cook === k ? '' : k }, true) }))));
-  SLOTS.forEach((s) => card.append(h('label', null, t(s), h('input', { type: 'text', id: s + '-' + d, value: p[s], list: 'dl-' + s, autocomplete: 'off', placeholder: t('typeHere'), onchange: (e) => { setDay(d, { [s]: e.target.value.trim() }, false); } }))));
+  SLOTS.forEach((s) => {
+    const bk = s + 'Buy';
+    card.append(h('label', null, t(s), h('input', { type: 'text', id: s + '-' + d, value: p[s], list: 'dl-' + s, autocomplete: 'off', placeholder: t('typeHere'), onchange: (e) => {
+      const name = e.target.value.trim(); const m = name ? remember(s, name, null) : null;
+      const fill = m && m.buy && !dayOf(d)[bk] ? m.buy : null;
+      setDay(d, fill ? { [s]: name, [bk]: fill } : { [s]: name }, !!fill);
+    } })));
+    if (p[bk] || openBuy[d + s]) card.append(h('input', { type: 'text', id: bk + '-' + d, value: p[bk], autocomplete: 'off', placeholder: t('buyFor'), 'aria-label': t('buyFor') + ' (' + t(s) + ')', onchange: (e) => { const val = e.target.value.trim(); setDay(d, { [bk]: val }, false); const meal = dayOf(d)[s]; if (meal) remember(s, meal, val); } }));
+    else card.append(h('button', { type: 'button', cls: 'small ghost', style: 'align-self:flex-start', text: t('addBuy'), onclick: () => { openBuy[d + s] = true; render(); } }));
+  });
   card.append(h('label', null, t('buy') + ' (' + t('buyHint') + ')', h('textarea', { id: 'buy-' + d, rows: '2', value: p.buy, onchange: (e) => { setDay(d, { buy: e.target.value }, false); } })));
   v.append(card);
   const others = list.filter((x) => x !== d);
+  v.append(h('div', { cls: 'card' }, h('label', null, t('moveTo'), h('select', { id: 'move-' + d, onchange: (e) => { const x = e.target.value; e.target.value = ''; if (x) { swapDays(d, x); openDay(x); } } }, h('option', { value: '', text: t('swapPick') }), others.map((x) => h('option', { value: x, text: dayLabel(x) + (dayOf(x).cook || SLOTS.some((sl) => dayOf(x)[sl]) ? '' : ' (empty)') })))), h('p', { cls: 'muted', style: 'font-size:.75rem', text: t('moveHint') })));
+  const mem = []; SLOTS.forEach((sl) => remembered(sl).forEach((m) => mem.push([sl, slug(m.name), t(sl) + ': ' + m.name])));
   v.append(h('details', null, h('summary', { text: t('more') }), h('div', { style: 'display:flex;flex-direction:column;gap:10px' },
-    h('label', null, t('swap'), h('select', { onchange: (e) => { const x = e.target.value; if (x) { swapDays(d, x); } } }, h('option', { value: '', text: t('swapPick') }), others.map((x) => h('option', { value: x, text: dayLabel(x) })))),
-    h('button', { type: 'button', text: confirmClear === d ? t('clearAgain') : t('clear'), onclick: () => { if (confirmClear !== d) { confirmClear = d; render(); setTimeout(() => { if (confirmClear === d) { confirmClear = ''; render(); } }, 5000); return; } confirmClear = ''; setDay(d, { cook: '', brunch: '', lunch: '', supper: '', buy: '' }, true); } }))));
+    mem.length ? h('label', null, t('forget'), h('select', { onchange: (e) => { const val = e.target.value; e.target.value = ''; if (!val) return; const [sl, k] = val.split('|'); forget(sl, k); render(); } }, h('option', { value: '', text: t('forgetPick') }), mem.map(([sl, k, label]) => h('option', { value: sl + '|' + k, text: label })))) : null,
+    h('button', { type: 'button', text: confirmClear === d ? t('clearAgain') : t('clear'), onclick: () => { if (confirmClear !== d) { confirmClear = d; render(); setTimeout(() => { if (confirmClear === d) { confirmClear = ''; render(); } }, 5000); return; } confirmClear = ''; setDay(d, { cook: '', brunch: '', lunch: '', supper: '', buy: '', brunchBuy: '', lunchBuy: '', supperBuy: '' }, true); } }))));
+  return v;
+}
+
+/** Week by week, Monday to Sunday: each day shows who cooks and what is planned for brunch, lunch and supper. Tap a day to change it. */
+function viewList() {
+  const v = h('div', { style: 'display:flex;flex-direction:column;gap:8px' });
+  v.append(topBar(true), h('h2', { text: t('weekly') }), h('p', { cls: 'muted', style: 'font-size:.8rem', text: t('weeklyHint') }));
+  const todayISO = iso(new Date()); const list = days(); const weeks = [];
+  list.forEach((d) => { const dt = new Date(d + 'T00:00:00'); const mon = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - ((dt.getDay() + 6) % 7)); const k = iso(mon); let w = weeks.find((x) => x.k === k); if (!w) { w = { k, days: [] }; weeks.push(w); } w.days.push(d); });
+  weeks.forEach((w) => {
+    const a = new Date(w.days[0] + 'T00:00:00'), b = new Date(w.days[w.days.length - 1] + 'T00:00:00');
+    const fmt = (x, mo) => x.toLocaleDateString(loc(), mo ? { day: 'numeric', month: 'short' } : { day: 'numeric' });
+    v.append(h('h3', { cls: 'wk', text: w.days.length === 1 ? fmt(a, true) : a.getMonth() === b.getMonth() ? fmt(a, false) + ' \u2013 ' + fmt(b, true) : fmt(a, true) + ' \u2013 ' + fmt(b, true) }));
+    w.days.forEach((d) => {
+      const p = dayOf(d); const c = p.cook === 'XH' ? 'xh' : p.cook === 'LO' ? 'lo' : ''; const dt = new Date(d + 'T00:00:00');
+      const buy = [].concat(items(p.brunchBuy), items(p.lunchBuy), items(p.supperBuy), lines(p.buy));
+      v.append(h('button', { type: 'button', cls: 'rowday card ' + c + (me && p.cook === me ? ' mine' : ''), 'aria-label': dayLabel(d), onclick: () => openDay(d) },
+        h('span', { cls: 'rd-d' }, h('small', { text: dt.toLocaleDateString(loc(), { weekday: 'short' }).toUpperCase() }), h('b', { cls: d === todayISO ? 'today' : '', text: String(dt.getDate()) })),
+        h('span', { cls: 'rd-m' },
+          h('span', { cls: 'rd-who ' + c, text: p.cook ? FAM[p.cook] + ' ' + t('cooks') : t('noCookYet') }),
+          SLOTS.map((sl) => h('div', null, h('i', { text: t(sl) }), p[sl] ? p[sl] : h('span', { cls: 'rd-add', text: '+ ' + t('add') }))),
+          buy.length ? h('div', { cls: 'muted' }, h('i', { text: t('buyH') }), buy.join(', ')) : null)));
+    });
+  });
   return v;
 }
 
@@ -241,7 +308,7 @@ function viewShop() {
   const none = all.filter((d) => !dayOf(d).cook).length;
   if (none) v.append(h('p', { cls: 'warn', text: none + ' ' + t('missing') }));
   if (!cookDays.length) { v.append(h('div', { cls: 'card', text: t('noCook') })); return v; }
-  const buyAll = []; cookDays.forEach((d) => lines(dayOf(d).buy).forEach((l) => buyAll.push([l, d])));
+  const buyAll = []; cookDays.forEach((d) => { const pd = dayOf(d); [].concat(items(pd.brunchBuy), items(pd.lunchBuy), items(pd.supperBuy), lines(pd.buy)).forEach((l) => buyAll.push([l, d])); });
   v.append(h('div', { cls: 'card' }, h('h2', { text: t('all') }),
     buyAll.length ? h('ul', null, buyAll.map(([l, d]) => h('li', null, l, h('span', { cls: 'tag', text: shortLabel(d) })))) : h('p', { cls: 'muted', text: t('nothing') })));
   cookDays.forEach((d) => {
@@ -261,18 +328,18 @@ function render() {
   if (status === 'bad' || status === 'closed') { app.append(h('h1', { text: t('title') }), h('div', { cls: 'card', text: status === 'closed' ? t('closed') : t('badLink') })); return; }
   if (status === 'loading') { app.append(topBar(false), h('p', { cls: 'muted', text: t('loading') })); return; }
   if (status === 'offline') app.append(h('p', { cls: 'warn', text: t('offline') }));
-  app.append(view === 'day' ? viewDay() : view === 'shop' ? viewShop() : viewCal());
+  app.append(view === 'day' ? viewDay() : view === 'list' ? viewList() : view === 'shop' ? viewShop() : viewCal());
 }
 
 async function refresh(first) {
   try {
     const d = await apiLoad(); const json = JSON.stringify(d);
-    if (first || (json !== lastJson && !pending && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))) { data = Object.assign({ settings: {}, plan: {} }, d); lastJson = json; status = 'ok'; render(); }
+    if (first || (json !== lastJson && !pending && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))) { data = Object.assign({ settings: {}, plan: {}, memory: {} }, d); lastJson = json; status = 'ok'; render(); }
     else if (status !== 'ok') { status = 'ok'; render(); }
   } catch (e) {
     if (e && e.closed) { status = 'closed'; render(); return; }
     if (e && e.bad) { status = 'bad'; render(); return; }
-    if (first) { status = 'offline'; data = { settings: {}, plan: {} }; render(); }
+    if (first) { status = 'offline'; data = { settings: {}, plan: {}, memory: {} }; render(); }
   }
 }
 render(); refresh(true);
