@@ -69,6 +69,7 @@ button.lo[aria-pressed="true"] { background: var(--lo); border-color: var(--lo);
 .strow .sname { font-weight: 800; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .strow input { min-height: 40px; padding: 2px 6px; font-size: .75rem; border-radius: 10px; }
 .strow button { min-height: 40px; padding: 0; font-size: .72rem; border-radius: 10px; }
+.tickrow .am { margin-left: auto; color: var(--muted); font-weight: 700; white-space: nowrap; padding-left: 8px; }
 button.big { min-height: 52px; width: 100%; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 button.small { min-height: 40px; font-size: .8rem; padding: 0 12px; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
@@ -165,9 +166,13 @@ const dayLabel = (d) => new Date(d + 'T00:00:00').toLocaleDateString(loc(), { we
 const shortLabel = (d) => new Date(d + 'T00:00:00').toLocaleDateString(loc(), { day: 'numeric', month: 'short' });
 const dayOf = (d) => {
   const p = (data.plan && data.plan[d]) || {};
-  const have = lines(p.buy); const extra = [].concat(items(p.brunchBuy), items(p.lunchBuy), items(p.supperBuy)); // older per-meal lines join the day's box, nothing is lost
-  const buy = have.concat(extra.filter((x) => !have.some((y) => y.toLowerCase() === x.toLowerCase())));
-  return { cook: p.cook || '', brunch: p.brunch || '', lunch: p.lunch || '', supper: p.supper || '', buy: buy.join('\n') };
+  let ings;
+  if (Array.isArray(p.ings)) ings = p.ings.map((x) => ({ q: String(x.q || ''), n: String(x.n || '') }));
+  else { // older days: "2 kg rump" is split into an amount and an ingredient
+    const have = lines(p.buy); const extra = [].concat(items(p.brunchBuy), items(p.lunchBuy), items(p.supperBuy));
+    ings = have.concat(extra.filter((x) => !have.some((y) => y.toLowerCase() === x.toLowerCase()))).map(legacyToIng);
+  }
+  return { cook: p.cook || '', brunch: p.brunch || '', lunch: p.lunch || '', supper: p.supper || '', ings, buy: '' };
 };
 const lines = (s) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
 const SLOTS = ['brunch', 'lunch', 'supper'];
@@ -279,14 +284,14 @@ function viewDay() {
   const card = h('div', { cls: 'card ' + (p.cook === 'XH' ? 'xh' : p.cook === 'LO' ? 'lo' : '') });
   card.append(h('div', { cls: 'two', role: 'group', 'aria-label': t('who') }, ['XH', 'LO'].map((k) => h('button', { type: 'button', cls: k.toLowerCase(), 'aria-pressed': String(p.cook === k), text: FAM[k], onclick: () => setDay(d, { cook: p.cook === k ? '' : k }, true) }))));
   SLOTS.forEach((s) => card.append(h('label', null, t(s), h('input', { type: 'text', id: s + '-' + d, value: p[s], list: 'dl-' + s, autocomplete: 'off', placeholder: t('typeHere'), onchange: (e) => { const name = e.target.value.trim(); if (name) remember(s, name, null); setDay(d, { [s]: name }, false); } }))));
-  card.append(h('label', null, t('buy') + ' (' + t('buyHint') + ')', h('textarea', { id: 'buy-' + d, rows: '2', value: p.buy, onchange: (e) => { setDay(d, { buy: e.target.value }, false); } })));
+  card.append(ingEditor(d, p));
   v.append(card);
   const others = list.filter((x) => x !== d);
   v.append(h('div', { cls: 'card' }, h('label', null, t('moveTo'), h('select', { id: 'move-' + d, onchange: (e) => { const x = e.target.value; e.target.value = ''; if (x) { swapDays(d, x); openDay(x); } } }, h('option', { value: '', text: t('swapPick') }), others.map((x) => h('option', { value: x, text: dayLabel(x) + (dayOf(x).cook || SLOTS.some((sl) => dayOf(x)[sl]) ? '' : ' (empty)') })))), h('p', { cls: 'muted', style: 'font-size:.75rem', text: t('moveHint') })));
   const mem = []; SLOTS.forEach((sl) => remembered(sl).forEach((m) => mem.push([sl, slug(m.name), t(sl) + ': ' + m.name])));
   v.append(h('details', null, h('summary', { text: t('more') }), h('div', { style: 'display:flex;flex-direction:column;gap:10px' },
     mem.length ? h('label', null, t('forget'), h('select', { onchange: (e) => { const val = e.target.value; e.target.value = ''; if (!val) return; const [sl, k] = val.split('|'); forget(sl, k); render(); } }, h('option', { value: '', text: t('forgetPick') }), mem.map(([sl, k, label]) => h('option', { value: sl + '|' + k, text: label })))) : null,
-    h('button', { type: 'button', text: confirmClear === d ? t('clearAgain') : t('clear'), onclick: () => { if (confirmClear !== d) { confirmClear = d; render(); setTimeout(() => { if (confirmClear === d) { confirmClear = ''; render(); } }, 5000); return; } confirmClear = ''; setDay(d, { cook: '', brunch: '', lunch: '', supper: '', buy: '' }, true); } }))));
+    h('button', { type: 'button', text: confirmClear === d ? t('clearAgain') : t('clear'), onclick: () => { if (confirmClear !== d) { confirmClear = d; render(); setTimeout(() => { if (confirmClear === d) { confirmClear = ''; render(); } }, 5000); return; } confirmClear = ''; setDay(d, { cook: '', brunch: '', lunch: '', supper: '', buy: '', ings: [] }, true); } }))));
   return v;
 }
 
@@ -343,7 +348,7 @@ function viewList() {
     v.append(h('h3', { cls: 'wk', text: w.days.length === 1 ? fmt(a, true) : a.getMonth() === b.getMonth() ? fmt(a, false) + ' \u2013 ' + fmt(b, true) : fmt(a, true) + ' \u2013 ' + fmt(b, true) }));
     w.days.forEach((d) => {
       const p = dayOf(d); const c = p.cook === 'XH' ? 'xh' : p.cook === 'LO' ? 'lo' : ''; const dt = new Date(d + 'T00:00:00');
-      const buy = lines(p.buy);
+      const buy = p.ings.filter((x) => x.n).map(itemLine);
       v.append(h('div', { cls: 'rdwrap' }, h('button', { type: 'button', cls: 'rowday card ' + c + (me && p.cook === me ? ' mine' : '') + (moveFrom === d ? ' moving' : ''), 'aria-label': (moveFrom && moveFrom !== d ? 'Move here: ' : '') + dayLabel(d), onclick: () => { if (Date.now() - lastDrag < 500) return; if (moveFrom) { const a = moveFrom; moveFrom = ''; if (a !== d) swapDays(a, d); else render(); } else openDay(d); } },
         h('span', { cls: 'rd-d' }, h('small', { text: dt.toLocaleDateString(loc(), { weekday: 'short' }).toUpperCase() }), h('b', { cls: d === todayISO ? 'today' : '', text: String(dt.getDate()) })),
         h('span', { cls: 'rd-m' },
@@ -354,6 +359,56 @@ function viewList() {
     });
   });
   return v;
+}
+
+/* ---- ingredients: an amount box and a name box per ingredient; English and Afrikaans names are joined so the same thing is never listed twice ---- */
+const DICT = [
+  ['Eggs', 'eiers'], ['Bread', 'brood'], ['Milk', 'melk'], ['Cheese', 'kaas'], ['Butter', 'botter'], ['Sugar', 'suiker'], ['Salt', 'sout'], ['Pepper', 'peper'], ['Oil', 'olie'], ['Coffee', 'koffie'], ['Tea', 'tee'],
+  ['Bacon', 'spek'], ['Chicken', 'hoender'], ['Mince', 'maalvleis'], ['Boerewors', 'boerewors'], ['Sausages', 'worsies'], ['Lamb chops', 'lamskotelette', 'lamsrib'], ['Rump steak', 'rump', 'biefstuk'], ['Steak', 'steak'],
+  ['Pork chops', 'varktjops', 'varkvleis'], ['Ham', 'ham'], ['Potatoes', 'aartappels'], ['Tomatoes', 'tamaties'], ['Onions', 'uie'], ['Garlic', 'knoffel'], ['Green salad', 'groenslaai'], ['Lettuce', 'blaarslaai', 'slaai'],
+  ['Cucumber', 'komkommer'], ['Carrots', 'wortels'], ['Cabbage', 'kool'], ['Mushrooms', 'sampioene'], ['Sweetcorn', 'mielies'], ['Rice', 'rys'], ['Pasta', 'pasta'], ['Flour', 'meel'], ['Maize meal', 'mieliemeel', 'pap'],
+  ['Apples', 'appels'], ['Bananas', 'piesangs'], ['Oranges', 'lemoene'], ['Lemons', 'suurlemoene'], ['Yoghurt', 'jogurt'], ['Cream', 'room'], ['Rolls', 'broodjies'], ['Hotdog rolls', 'worsbroodjies'], ['Braaibroodjies', 'braaibroodjies'],
+  ['Charcoal', 'houtskool'], ['Firelighters', 'vuurmakers'], ['Ice', 'ys'], ['Cooldrink', 'koeldrank'], ['Juice', 'vrugtesap', 'sap'], ['Water', 'water'], ['Chips', 'skyfies'], ['Biscuits', 'koekies'], ['Rusks', 'beskuit'], ['Jam', 'konfyt'],
+  ['Peanut butter', 'grondboontjiebotter'], ['Tomato sauce', 'tamatiesous'], ['Mayonnaise', 'mayo'], ['Marshmallows', 'malvalekkers'], ['Spices', 'speserye'], ['Foil', 'foelie'], ['Napkins', 'servette'], ['Toilet paper', 'toiletpapier']
+];
+const sing = (w) => (/ies$/.test(w) && w.length > 4 ? w.slice(0, -3) + 'y' : /(oes|ches|shes|xes)$/.test(w) ? w.slice(0, -2) : /s$/.test(w) && !/ss$/.test(w) && w.length > 3 ? w.slice(0, -1) : w);
+const normName = (t) => String(t).toLowerCase().replace(/[^a-z0-9à-ÿ ]+/g, ' ').trim().split(/\s+/).filter(Boolean).map(sing).join(' ');
+const DMAP = new Map(); DICT.forEach((e) => e.forEach((alias) => DMAP.set(normName(alias), e)));
+/** One ingredient name, however it was typed: eggs, egg, Eiers and eier are all the same item. */
+function canon(name) {
+  const typed = String(name || '').trim(); const key = normName(typed); const e = DMAP.get(key);
+  if (e) { const k = normName(e[0]); return { key: k, en: e[0], af: e[1].toLowerCase() !== e[0].toLowerCase() ? e[1] : '', known: true, label: e[0] + (e[1].toLowerCase() !== e[0].toLowerCase() ? ' · ' + e[1] : '') }; }
+  return { key, en: cap(typed), af: '', known: false, label: cap(typed) };
+}
+const itemLine = (x) => (x.q ? x.q + ' ' : '') + x.n;
+function parseAmount(q) {
+  const m = String(q || '').trim().match(/^(\d+(?:[.,]\d+)?)\s*([a-zA-Z]*)$/);
+  if (!m) return { num: null, unit: '', raw: String(q || '').trim() };
+  const u = m[2] ? (QUNIT[m[2].toLowerCase()] || m[2].toLowerCase()) : '';
+  return { num: parseFloat(m[1].replace(',', '.')), unit: u, raw: '' };
+}
+function legacyToIng(line) { const p = parseQty(line); return p.qty == null ? { q: '', n: String(line).trim() } : { q: r2(p.qty) + (p.unit ? ' ' + p.unit : ''), n: p.name }; }
+const focusIng = (d, i) => setTimeout(() => { const el = document.getElementById('nm-' + d + '-' + i); if (el) el.focus(); }, 60);
+function setIngs(d, ings, rerender) { setDay(d, { ings: ings.filter((x) => x.n || x.q), buy: '' }, false); data.plan[d] = Object.assign({}, data.plan[d], { ings }); if (rerender) render(); }
+
+/** The ingredient rows of one day: a small Amount box, a bigger Ingredient box that suggests names in either language, and a way to add another. */
+function ingEditor(d, p) {
+  const ings = p.ings.length ? p.ings.map((x) => Object.assign({}, x)) : [{ q: '', n: '' }];
+  const names = []; const seen = new Set();
+  DICT.forEach((e) => { [e[0], e[1]].forEach((x) => { const k = x.toLowerCase(); if (!seen.has('x' + k)) { seen.add('x' + k); names.push(cap(x)); } }); });
+  const box = h('div', { style: 'display:flex;flex-direction:column;gap:6px' },
+    h('datalist', { id: 'dl-ings' }, names.map((x) => h('option', { value: x }))),
+    h('div', { style: 'display:grid;grid-template-columns:70px minmax(0,1fr) 36px;gap:6px;font-size:.7rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)' }, h('span', { text: 'Amount' }), h('span', { text: 'Ingredient' }), h('span')));
+  ings.forEach((x, i) => {
+    box.append(h('div', { style: 'display:grid;grid-template-columns:70px minmax(0,1fr) 36px;gap:6px;align-items:center' },
+      h('input', { type: 'text', id: 'q-' + d + '-' + i, value: x.q, placeholder: 'qty', autocomplete: 'off', 'aria-label': 'Amount for ingredient ' + (i + 1), style: 'min-height:42px;font-size:.85rem', onchange: (e) => { ings[i].q = e.target.value.trim(); setIngs(d, ings, false); } }),
+      h('input', { type: 'text', id: 'nm-' + d + '-' + i, value: x.n ? canon(x.n).en : '', list: 'dl-ings', placeholder: 'Ingredient', autocomplete: 'off', 'aria-label': 'Ingredient ' + (i + 1), style: 'min-height:42px',
+        onchange: (e) => { const typed = e.target.value.trim(); const c = typed ? canon(typed) : null; ings[i].n = c ? c.en : ''; if (c) e.target.value = ings[i].n; setIngs(d, ings, false); },
+        onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); if (ings[i].n) { ings.push({ q: '', n: '' }); setIngs(d, ings, true); focusIng(d, ings.length - 1); } } } }),
+      h('button', { type: 'button', 'aria-label': 'Remove ingredient ' + (i + 1), text: '×', style: 'min-height:42px;padding:0', onclick: () => { ings.splice(i, 1); setIngs(d, ings, true); } })));
+  });
+  box.append(h('button', { type: 'button', cls: 'small', style: 'align-self:flex-start', text: '+ Add ingredient', onclick: () => { ings.push({ q: '', n: '' }); setIngs(d, ings, true); focusIng(d, ings.length - 1); } }));
+  return h('div', { style: 'display:flex;flex-direction:column;gap:6px' }, h('div', { style: 'font-weight:800;font-size:.85rem', text: 'Ingredients and things to buy' }), box);
 }
 
 /* ---- amounts ---- */
@@ -417,11 +472,11 @@ function viewStaples() {
   return v;
 }
 
-/** Shopping: a plain list to shop from (amount and item, with a tick box), the ingredients day by day, or the shared staples.
- *  Ticks are shared by every view and every phone. The same item on different days is added up. */
+/** Shopping: a plain list to shop from (the item, its amount and a tick box), the ingredients day by day, or the shared staples.
+ *  The same ingredient on different days is added up, however it was spelled. Ticks are shared by every view and every phone. */
 function viewShop() {
   const fam = shopFam || me || 'XH';
-  const v = h('div', { style: 'display:flex;flex-direction:column;gap:12px' });
+  const v = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
   v.append(topBar(true), h('h2', { text: t('shop') }));
   const modes = h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px' }, [['plain', 'Shopping list'], ['days', 'By day'], ['staples', 'Staples']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(shopMode === k), style: 'padding:0 4px;font-size:.85rem', text: l, onclick: () => { shopMode = k; render(); } })));
   if (shopMode === 'staples') { v.append(modes, viewStaples()); return v; }
@@ -433,45 +488,44 @@ function viewShop() {
   const mine = stapleList().filter((s) => s.who === fam || s.who === 'BOTH');
   if (!cookDays.length && !mine.length) { v.append(h('div', { cls: 'card', text: t('noCook') })); return v; }
 
-  const byDay = cookDays.map((d) => [d, lines(dayOf(d).buy)]);
-  const tkey = (l, d) => d + '|' + l.toLowerCase();
-  const valid = new Set(); byDay.forEach(([d, ls]) => ls.forEach((l) => valid.add(tkey(l, d)))); mine.forEach((s) => valid.add('staple|' + s.id));
+  const byDay = cookDays.map((d) => [d, dayOf(d).ings.filter((x) => x.n)]);
+  const tkey = (x, d) => d + '|' + canon(x.n).key + '|' + String(x.q || '').toLowerCase();
+  const valid = new Set(); byDay.forEach(([d, ls]) => ls.forEach((x) => valid.add(tkey(x, d)))); mine.forEach((s) => valid.add('staple|' + s.id));
   const ticksOf = () => { const o = {}; Object.keys((data.checked && data.checked[fam] && data.checked[fam].items) || {}).forEach((k) => { if (valid.has(k)) o[k] = 1; }); return o; };
   const counter = h('span', { cls: 'muted', style: 'font-size:.85rem;font-weight:700' });
 
-  // add the same item up across the days; lines about a staple are left to the staples list
+  // add the same ingredient up across the days; anything that is a staple is left to the staples list
   const buy = new Map();
-  byDay.forEach(([d, ls]) => ls.forEach((l) => {
-    if (isStaple(l)) return;
-    const p = parseQty(l); const key = tkey(l, d);
-    const base = p.qty != null && BASE[p.unit] ? BASE[p.unit] : null;
-    const k = p.qty == null ? 'raw|' + l.toLowerCase() : p.name.toLowerCase() + '|' + (base ? base[0] : p.unit);
-    const m = buy.get(k) || { name: p.qty == null ? l : p.name, unit: base ? base[0] : p.unit, qty: p.qty == null ? null : 0, keys: [] };
-    if (p.qty != null) m.qty += base ? p.qty * base[1] : p.qty;
-    m.keys.push(key); buy.set(k, m);
+  byDay.forEach(([d, ls]) => ls.forEach((x) => {
+    if (isStaple(x.n)) return;
+    const c = canon(x.n); const a = parseAmount(x.q); const base = a.num != null && BASE[a.unit] ? BASE[a.unit] : null; const unit = base ? base[0] : a.unit;
+    const k = c.key + '|' + unit;
+    const m = buy.get(k) || { c, unit, num: 0, hasNum: false, notes: new Set(), keys: [] };
+    if (a.num != null) { m.num += base ? a.num * base[1] : a.num; m.hasNum = true; } else if (a.raw) m.notes.add(a.raw);
+    m.keys.push(tkey(x, d)); buy.set(k, m);
   }));
-  const shopItems = [...buy.values()].map((m) => Object.assign(m, { text: m.qty == null ? m.name : fmtQty(m.qty, m.unit) + ' ' + m.name })).sort((a, b) => a.name.localeCompare(b.name));
-  const stapleItems = mine.map((s) => ({ text: (s.qty ? s.qty + ' ' : '') + s.name, keys: ['staple|' + s.id] }));
+  const shopItems = [...buy.values()].map((m) => ({ text: m.c.label, keys: m.keys, name: m.c.en, amount: [m.hasNum ? fmtQty(m.num, m.unit) : '', [...m.notes].join(', ')].filter(Boolean).join(', ') })).sort((a, b) => a.name.localeCompare(b.name));
+  const stapleItems = mine.map((s) => ({ text: s.name, keys: ['staple|' + s.id], amount: s.qty }));
   const recount = () => {
     const o = ticksOf();
     if (shopMode === 'plain') { const list = shopItems.concat(stapleItems); counter.textContent = list.filter((m) => m.keys.every((k) => o[k])).length + ' of ' + list.length + ' ticked'; }
     else counter.textContent = Object.keys(o).length + ' of ' + valid.size + ' ticked';
   };
   const saveTicks = (o) => { (data.checked = data.checked || {})[fam] = { items: o }; save('checked', fam, { items: o }); recount(); };
-  const tickRow = (label, keys, tag) => {
+  const tickRow = (label, keys, amount, tag) => {
     const o = ticksOf(); const on = keys.every((k) => o[k]);
     const li = h('li', { cls: on ? 'done' : '' });
     li.append(h('label', { cls: 'tickrow' },
       h('input', { type: 'checkbox', checked: on, 'aria-label': label, onchange: (e) => { const cur2 = ticksOf(); keys.forEach((k) => { if (e.target.checked) cur2[k] = 1; else delete cur2[k]; }); li.classList.toggle('done', e.target.checked); saveTicks(cur2); } }),
-      h('span', { cls: 'tl', text: label }), tag ? h('span', { cls: 'tag', text: tag }) : null));
+      h('span', { cls: 'tl', text: label }), tag ? h('span', { cls: 'tag', text: tag }) : null, amount ? h('span', { cls: 'am', text: amount }) : null));
     return li;
   };
   const clearBtn = valid.size ? h('button', { type: 'button', cls: 'small ghost', style: 'align-self:flex-start', text: 'Clear all ticks', onclick: () => { saveTicks({}); render(); } }) : null;
 
   if (shopMode === 'plain') {
     v.append(h('div', { cls: 'card' }, h('div', { cls: 'row between' }, h('h2', { text: t('all') }), counter),
-      shopItems.length ? h('ul', { cls: 'tick' }, shopItems.map((m) => tickRow(m.text, m.keys, null))) : h('p', { cls: 'muted', text: t('nothing') })));
-    if (stapleItems.length) v.append(h('div', { cls: 'card' }, h('h3', { text: 'Staples to buy' }), h('ul', { cls: 'tick' }, stapleItems.map((m) => tickRow(m.text, m.keys, null)))));
+      shopItems.length ? h('ul', { cls: 'tick' }, shopItems.map((m) => tickRow(m.text, m.keys, m.amount))) : h('p', { cls: 'muted', text: t('nothing') })));
+    if (stapleItems.length) v.append(h('div', { cls: 'card' }, h('h3', { text: 'Staples to buy' }), h('ul', { cls: 'tick' }, stapleItems.map((m) => tickRow(m.text, m.keys, m.amount)))));
     v.append(clearBtn);
   } else {
     v.append(h('div', { cls: 'row between' }, h('span', { cls: 'muted', style: 'font-size:.85rem', text: 'What each day needs' }), counter));
@@ -479,14 +533,14 @@ function viewShop() {
       const p = dayOf(d); const menu = SLOTS.filter((sl) => p[sl]).map((sl) => t(sl) + ': ' + p[sl]);
       v.append(h('div', { cls: 'card ' + fam.toLowerCase() }, h('h2', { text: dayLabel(d) }),
         menu.length ? h('p', { cls: 'muted', style: 'font-size:.85rem', text: menu.join(' · ') }) : null,
-        ls.length ? h('ul', { cls: 'tick' }, ls.map((l) => tickRow(l, [tkey(l, d)], isStaple(l) ? 'staple' : null))) : h('p', { cls: 'muted', text: t('nothing') })));
+        ls.length ? h('ul', { cls: 'tick' }, ls.map((x) => tickRow(canon(x.n).label, [tkey(x, d)], x.q, isStaple(x.n) ? 'staple' : null))) : h('p', { cls: 'muted', text: t('nothing') })));
     });
     v.append(clearBtn);
   }
   recount();
   const text = () => (shopMode === 'plain'
-    ? FAM[fam] + ' shopping\n' + shopItems.map((m) => '- ' + m.text).join('\n') + (stapleItems.length ? '\n\nStaples to buy\n' + stapleItems.map((m) => '- ' + m.text).join('\n') : '')
-    : FAM[fam] + ' shopping, by day\n' + byDay.filter(([, ls]) => ls.length).map(([d, ls]) => dayLabel(d) + '\n' + ls.map((l) => '- ' + l).join('\n')).join('\n\n'));
+    ? FAM[fam] + ' shopping\n' + shopItems.map((m) => '- ' + m.text + (m.amount ? '  ' + m.amount : '')).join('\n') + (stapleItems.length ? '\n\nStaples to buy\n' + stapleItems.map((m) => '- ' + m.text + (m.amount ? '  ' + m.amount : '')).join('\n') : '')
+    : FAM[fam] + ' shopping, by day\n' + byDay.filter(([, ls]) => ls.length).map(([d, ls]) => dayLabel(d) + '\n' + ls.map((x) => '- ' + itemLine(x)).join('\n')).join('\n\n'));
   const b = h('button', { type: 'button', cls: 'big', text: t('copy') });
   b.addEventListener('click', () => { const ok = () => { b.textContent = t('copied'); setTimeout(() => { b.textContent = t('copy'); }, 1800); }; try { navigator.clipboard.writeText(text()).then(ok, () => toast(t('saveFail'), true)); } catch (e) { toast(t('saveFail'), true); } });
   v.append(b);
