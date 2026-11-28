@@ -72,6 +72,8 @@ li { margin: 3px 0; }
 .sw { display: inline-block; width: 14px; height: 14px; border-radius: 5px; vertical-align: -2px; margin-right: 5px; border: 1px solid var(--line); }
 .dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px max(12px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); background: var(--bg); border-top: 1px solid var(--line); z-index: 10; }
 
+.linkbtn { min-height: 28px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--lo); font-weight: 700; font-size: .75rem; text-decoration: underline; border-radius: 6px; }
+.ing-list { margin: 2px 0 6px; padding-left: 1rem; font-size: .8rem; color: var(--muted); }
 .wk { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: .95rem; padding: 10px 4px 4px; }
 .rdwrap { position: relative; }
 .rowday { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px; align-items: start; text-align: left; width: 100%; min-height: 0; padding: 8px 64px 8px 10px; font-weight: 500; border-radius: 14px; border-left: 6px solid var(--line); }
@@ -340,6 +342,15 @@ function startDrag(e, d, sl) {
   window.addEventListener('pointermove', mv); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
 }
 
+const openIng = {};
+/** A small link under a day in the week view: show or hide that day's ingredients. */
+function ingToggle(d, buy) {
+  const open = !!openIng[d];
+  return h('div', { style: 'padding:0 10px 2px 62px' },
+    h('button', { type: 'button', cls: 'linkbtn', 'aria-expanded': String(open), text: open ? 'Hide ingredients' : 'View ingredients (' + buy.length + ')', onclick: () => { openIng[d] = !open; render(); } }),
+    open ? h('ul', { cls: 'ing-list' }, buy.map((x) => h('li', { text: x }))) : null);
+}
+
 /** Week by week, Monday to Sunday: each day shows who cooks and what is planned for brunch, lunch and supper. Tap a day to change it. */
 function viewList() {
   const v = h('div', { style: 'display:flex;flex-direction:column;gap:8px' });
@@ -365,8 +376,8 @@ function viewList() {
         h('span', { cls: 'rd-m' },
           h('span', { cls: 'rd-who ' + c, text: p.cook ? FAM[p.cook] + ' ' + t('cooks') : t('noCookYet') }),
           SLOTS.map((sl) => h('div', { cls: 'rd-slot', 'data-day': d, 'data-slot': sl }, p[sl] ? h('span', { cls: 'grip', role: 'img', 'aria-label': 'Hold and drag to move this meal', text: '\u22ee\u22ee', onpointerdown: (e) => startDrag(e, d, sl) }) : null, h('i', { text: t(sl) }), p[sl] ? p[sl] : h('span', { cls: 'rd-add', text: '+ ' + t('add') }))),
-          buy.length ? h('div', { cls: 'muted' }, h('i', { text: t('buyH') }), buy.join(', ')) : null)),
-      moveFrom ? null : h('button', { type: 'button', cls: 'small rd-move', text: t('move'), 'aria-label': t('move') + ' ' + dayLabel(d), onclick: () => { moveFrom = d; render(); } })));
+          null)),
+      moveFrom ? null : h('button', { type: 'button', cls: 'small rd-move', text: t('move'), 'aria-label': t('move') + ' ' + dayLabel(d), onclick: () => { moveFrom = d; render(); } }), buy.length ? ingToggle(d, buy) : null));
     });
   });
   return v;
