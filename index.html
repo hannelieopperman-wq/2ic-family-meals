@@ -37,6 +37,10 @@ button.lo[aria-pressed="true"] { background: var(--lo); border-color: var(--lo);
 .wk { font-weight: 800; font-size: 1rem; padding: 14px 4px 6px; }
 .rowday { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 10px; align-items: start; text-align: left; width: 100%; min-height: 0; padding: 12px 76px 12px 12px; font-weight: 500; border-radius: 14px; border-left: 8px solid var(--line); }
 .rdwrap { position: relative; }
+.rd-slot { display: flex; align-items: center; gap: 4px; border-radius: 8px; }
+.rd-slot.over { outline: 3px dashed var(--ink); background: var(--soft); }
+.grip { display: inline-grid; place-items: center; flex: none; width: 36px; height: 32px; margin: -3px 4px -3px -6px; border-radius: 8px; background: var(--soft); color: var(--muted); font-weight: 800; letter-spacing: -2px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.ghost { position: fixed; z-index: 30; pointer-events: none; transform: translate(-50%, -130%); background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: .85rem; max-width: 70vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
 .rd-move { position: absolute; top: 10px; right: 10px; min-height: 40px; }
 .rowday.moving { outline: 3px dashed var(--ink); outline-offset: 2px; }
 .rowday.xh { border-left-color: var(--xh); }
@@ -117,7 +121,7 @@ const IDEAS = {
   supper: ['Braai: boerewors', 'Braai: lamb chops', 'Braai: rump steak', 'Braai: chicken wings', 'Potato salad', 'Green salad', 'Garlic bread', 'Pap and tomato sauce', 'Coleslaw']
 };
 
-const lang = 'en'; let moveFrom = ''; let me = '', view = 'cal', cur = '', month = '', shopFam = '', status = 'loading', confirmClear = '';
+const lang = 'en'; let moveFrom = '', lastDrag = 0; let me = '', view = 'cal', cur = '', month = '', shopFam = '', status = 'loading', confirmClear = '';
 try { me = localStorage.getItem('fm-me') || ''; } catch (e) { /* not fatal */ }
 let data = { settings: {}, plan: {}, memory: {} };
 let pending = 0, queue = Promise.resolve(), toastTimer = 0, lastJson = '';
@@ -278,6 +282,40 @@ function viewDay() {
   return v;
 }
 
+/** Swap two meals (and what to buy for each) between any two parts of any days. Dropping onto an empty part simply moves the meal there. */
+function swapSlots(da, sa, db, sb) {
+  const pa = dayOf(da), pb = da === db ? pa : dayOf(db);
+  const A = { m: pa[sa], b: pa[sa + 'Buy'] }, B = { m: pb[sb], b: pb[sb + 'Buy'] };
+  const na = Object.assign({}, pa); const nb = da === db ? na : Object.assign({}, pb);
+  na[sa] = B.m; na[sa + 'Buy'] = B.b; nb[sb] = A.m; nb[sb + 'Buy'] = A.b;
+  (data.plan = data.plan || {})[da] = na; save('plan', da, na);
+  if (da !== db) { data.plan[db] = nb; save('plan', db, nb); }
+  render();
+}
+/** Drag by the grip: works with a finger or a mouse. The list scrolls itself when the meal is held near the top or bottom of the screen. */
+function startDrag(e, d, sl) {
+  e.preventDefault(); e.stopPropagation();
+  const text = dayOf(d)[sl]; if (!text) return;
+  const ghost = h('div', { cls: 'ghost', text }); document.body.append(ghost);
+  let target = null, y = e.clientY;
+  const place = (x, yy) => { ghost.style.left = x + 'px'; ghost.style.top = yy + 'px'; };
+  place(e.clientX, e.clientY);
+  const scroller = setInterval(() => { if (y < 100) window.scrollBy(0, -12); else if (y > innerHeight - 100) window.scrollBy(0, 12); }, 16);
+  const mv = (ev) => {
+    y = ev.clientY; place(ev.clientX, ev.clientY);
+    ghost.hidden = true; const el = document.elementFromPoint(ev.clientX, ev.clientY); ghost.hidden = false;
+    const t = el && el.closest ? el.closest('.rd-slot') : null;
+    if (target && target !== t) target.classList.remove('over');
+    target = t && !(t.dataset.day === d && t.dataset.slot === sl) ? t : null; if (target) target.classList.add('over');
+  };
+  const end = (ev) => {
+    window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
+    clearInterval(scroller); ghost.remove(); if (target) target.classList.remove('over'); lastDrag = Date.now();
+    if (target && ev.type === 'pointerup') swapSlots(d, sl, target.dataset.day, target.dataset.slot);
+  };
+  window.addEventListener('pointermove', mv); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+}
+
 /** Week by week, Monday to Sunday: each day shows who cooks and what is planned for brunch, lunch and supper. Tap a day to change it. */
 function viewList() {
   const v = h('div', { style: 'display:flex;flex-direction:column;gap:8px' });
@@ -287,6 +325,7 @@ function viewList() {
     : h('div', { cls: 'card', style: 'font-size:.85rem;gap:6px' }, h('div', { style: 'font-weight:800', text: 'How this works' }),
         h('div', { text: '\u2022 Tap a day to plan it or change it.' }),
         h('div', { text: '\u2022 To move a day, tap Move, then tap the day it should go to. A day with a plan swaps places with it.' }),
+        h('div', { text: '\u2022 To move a meal, hold its \u22ee\u22ee grip and drag it onto another meal, on any day. The two swap.' }),
         h('div', { text: '\u2022 Everything saves by itself.' })));
   const todayISO = iso(new Date()); const list = days(); const weeks = [];
   list.forEach((d) => { const dt = new Date(d + 'T00:00:00'); const mon = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - ((dt.getDay() + 6) % 7)); const k = iso(mon); let w = weeks.find((x) => x.k === k); if (!w) { w = { k, days: [] }; weeks.push(w); } w.days.push(d); });
@@ -297,11 +336,11 @@ function viewList() {
     w.days.forEach((d) => {
       const p = dayOf(d); const c = p.cook === 'XH' ? 'xh' : p.cook === 'LO' ? 'lo' : ''; const dt = new Date(d + 'T00:00:00');
       const buy = [].concat(items(p.brunchBuy), items(p.lunchBuy), items(p.supperBuy), lines(p.buy));
-      v.append(h('div', { cls: 'rdwrap' }, h('button', { type: 'button', cls: 'rowday card ' + c + (me && p.cook === me ? ' mine' : '') + (moveFrom === d ? ' moving' : ''), 'aria-label': (moveFrom && moveFrom !== d ? 'Move here: ' : '') + dayLabel(d), onclick: () => { if (moveFrom) { const a = moveFrom; moveFrom = ''; if (a !== d) swapDays(a, d); else render(); } else openDay(d); } },
+      v.append(h('div', { cls: 'rdwrap' }, h('button', { type: 'button', cls: 'rowday card ' + c + (me && p.cook === me ? ' mine' : '') + (moveFrom === d ? ' moving' : ''), 'aria-label': (moveFrom && moveFrom !== d ? 'Move here: ' : '') + dayLabel(d), onclick: () => { if (Date.now() - lastDrag < 500) return; if (moveFrom) { const a = moveFrom; moveFrom = ''; if (a !== d) swapDays(a, d); else render(); } else openDay(d); } },
         h('span', { cls: 'rd-d' }, h('small', { text: dt.toLocaleDateString(loc(), { weekday: 'short' }).toUpperCase() }), h('b', { cls: d === todayISO ? 'today' : '', text: String(dt.getDate()) })),
         h('span', { cls: 'rd-m' },
           h('span', { cls: 'rd-who ' + c, text: p.cook ? FAM[p.cook] + ' ' + t('cooks') : t('noCookYet') }),
-          SLOTS.map((sl) => h('div', null, h('i', { text: t(sl) }), p[sl] ? p[sl] : h('span', { cls: 'rd-add', text: '+ ' + t('add') }))),
+          SLOTS.map((sl) => h('div', { cls: 'rd-slot', 'data-day': d, 'data-slot': sl }, p[sl] ? h('span', { cls: 'grip', role: 'img', 'aria-label': 'Hold and drag to move this meal', text: '\u22ee\u22ee', onpointerdown: (e) => startDrag(e, d, sl) }) : null, h('i', { text: t(sl) }), p[sl] ? p[sl] : h('span', { cls: 'rd-add', text: '+ ' + t('add') }))),
           buy.length ? h('div', { cls: 'muted' }, h('i', { text: t('buyH') }), buy.join(', ')) : null)),
       moveFrom ? null : h('button', { type: 'button', cls: 'small rd-move', text: t('move'), 'aria-label': t('move') + ' ' + dayLabel(d), onclick: () => { moveFrom = d; render(); } })));
     });
