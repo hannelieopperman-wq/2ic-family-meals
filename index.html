@@ -6,51 +6,74 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Family Meals</title>
 <style>
-/* Large, calm and short: the calendar is the home screen, one day opens at a time, and nothing needs scrolling much on a phone.
+/* Large, calm and short. The calendar is the home screen; a day can open on its own or sit in the full list.
    XanHan is ember, Landi&Oums is teal. */
 :root {
   --bg: #F3F5F6; --surface: #FFFFFF; --ink: #1B2327; --muted: #54636B; --line: #CBD4D8; --soft: #E4EAEC;
-  --xh: #B53B12; --lo: #17695A; --bad: #A3261B; --accent: #1B2327; --accent-ink: #FFFFFF;
+  --xh: #B53B12; --lo: #17695A; --bad: #A3261B; --accent: #1B2327; --accent-ink: #FFFFFF; --warn: #8A4A08; --warn-soft: #FBEBD3;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #14181A; --surface: #1D2326; --ink: #F1F4F5; --muted: #A5B2B8; --line: #36434A; --soft: #262F33;
-    --xh: #FF8A60; --lo: #5CC4AE; --bad: #FF8F85; --accent: #F1F4F5; --accent-ink: #14181A; color-scheme: dark; }
+    --xh: #FF8A60; --lo: #5CC4AE; --bad: #FF8F85; --accent: #F1F4F5; --accent-ink: #14181A; --warn: #F2A65A; --warn-soft: #3A2A16; color-scheme: dark; }
   .cal-d.strong { color: #14181A; }
 }
 * { box-sizing: border-box; }
 html { font-size: 20px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.4;
   padding: 12px max(14px, env(safe-area-inset-right, 0px)) 96px max(14px, env(safe-area-inset-left, 0px)); }
-main { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+main { max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 h1 { font-size: 1.45rem; margin: 0; line-height: 1.15; }
-h2 { font-size: 1.25rem; margin: 0; line-height: 1.2; }
+h2 { font-size: 1.2rem; margin: 0; line-height: 1.2; }
+h3 { font-size: 1rem; margin: 0; }
 p { margin: 0; }
 .muted { color: var(--muted); }
+.small { font-size: .8rem; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .row.between { justify-content: space-between; flex-wrap: nowrap; }
+.col { display: flex; flex-direction: column; gap: 12px; }
 .grow { flex: 1 1 0; min-width: 0; }
 button, select, input, textarea { font: inherit; color: var(--ink); }
-button { min-height: 56px; padding: 0 14px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface); font-weight: 700; cursor: pointer; }
-button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button { min-height: 54px; padding: 0 14px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface); font-weight: 700; cursor: pointer; }
+button[aria-pressed="true"], button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 button.xh[aria-pressed="true"] { background: var(--xh); border-color: var(--xh); color: #fff; }
 button.lo[aria-pressed="true"] { background: var(--lo); border-color: var(--lo); color: #fff; }
-button.big { min-height: 64px; width: 100%; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.ov { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; min-height: 0; width: 100%; padding: 10px 14px; font-weight: 500; border-left: 8px solid var(--line); }
+.ov.xh { border-left-color: var(--xh); }
+.ov.lo { border-left-color: var(--lo); }
+.ov.mine { box-shadow: 0 0 0 3px var(--ink); }
+.ov-d { font-weight: 800; }
+.ov-c { font-size: .75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.ov-m { font-size: .85rem; }
+button.big { min-height: 60px; width: 100%; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 button.small { min-height: 44px; font-size: .8rem; padding: 0 12px; }
+button.ghost { background: transparent; }
+button:disabled { opacity: .4; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
-input[type=text], input[type=date], textarea, select { width: 100%; min-height: 54px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); }
-textarea { min-height: 84px; resize: vertical; }
-label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: .85rem; }
+input[type=text], input[type=number], input[type=date], textarea, select { width: 100%; min-height: 52px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); }
+textarea { min-height: 80px; resize: vertical; }
+label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: .85rem; min-width: 0; }
 .card { background: var(--surface); border: 2px solid var(--line); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
 .card.xh { border-color: var(--xh); }
 .card.lo { border-color: var(--lo); }
+.card.mine { box-shadow: 0 0 0 3px var(--ink); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tabs button { padding: 0 4px; min-width: 0; font-size: .85rem; }
 details summary { min-height: 46px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: var(--muted); font-size: .85rem; }
 ul { margin: 0; padding-left: 1.1rem; }
 li { margin: 3px 0; }
 .tag { display: inline-block; font-size: .75rem; padding: 1px 9px; border-radius: 999px; background: var(--soft); color: var(--muted); margin-left: 6px; }
+.badge { display: inline-block; font-size: .7rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); margin-left: 6px; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom, 0px)); background: var(--accent); color: var(--accent-ink); padding: 12px 20px; border-radius: 999px; font-weight: 800; z-index: 20; max-width: calc(100% - 28px); text-align: center; }
 .toast.bad { background: var(--bad); color: #fff; }
-.warn { background: var(--soft); border-radius: 14px; padding: 10px 12px; font-size: .85rem; }
+.warn { background: var(--warn-soft); color: var(--warn); border-radius: 14px; padding: 10px 12px; font-size: .85rem; }
+.slot { display: flex; flex-direction: column; gap: 6px; }
+.slot > b { font-size: .75rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 2px; background: var(--soft); border-radius: 999px; padding: 2px 2px 2px 12px; font-size: .85rem; font-weight: 600; }
+.chip button { min-height: 36px; width: 36px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 1.1rem; border-radius: 999px; }
+select.add { border-style: dashed; color: var(--muted); width: auto; max-width: 100%; min-height: 44px; font-size: .85rem; }
+.free { flex: 1 1 150px; min-width: 0; min-height: 44px !important; font-size: .85rem; }
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .cal-h { text-align: center; font-size: .65rem; color: var(--muted); font-weight: 800; text-transform: uppercase; }
 .cal-d, .cal-x { min-height: 54px; min-width: 0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 3px 0; font-weight: 800; }
@@ -64,9 +87,12 @@ li { margin: 3px 0; }
 .dots i.on { background: currentColor; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .75rem; }
 .sw { display: inline-block; width: 16px; height: 16px; border-radius: 5px; vertical-align: -3px; margin-right: 6px; border: 2px solid var(--line); }
-.dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px max(14px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); background: var(--bg); border-top: 2px solid var(--line); z-index: 10; }
-.dock button { max-width: 560px; display: block; margin: 0 auto; }
-.toast.high { bottom: 100px; }
+.list { list-style: none; padding: 0; margin: 0; }
+.list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); align-items: baseline; margin: 0; }
+.list li:first-child { border-top: 0; }
+.list .q, .list .c { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ing { display: grid; grid-template-columns: minmax(0, 1fr) 96px 48px; gap: 8px; margin-bottom: 8px; }
+.cost { font-weight: 800; font-variant-numeric: tabular-nums; }
 @media (max-width: 380px) { html { font-size: 19px; } }
 </style>
 </head>
@@ -75,50 +101,46 @@ li { margin: 3px 0; }
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
-/* The shared store: a small secured function behind this page. Set once when the backend is ready. */
+/* The shared store: a small secured function behind this page. */
 const API = 'https://2ic-run.vercel.app/api/family-meals';
 const K = new URLSearchParams(location.search).get('k') || '';
 const DEMO = K === 'demo';
 const FAM = { XH: 'XanHan', LO: 'Landi&Oums' };
+const KINDS = { brunch: 'Brunch', lunch: 'Lunch', meat: 'Meat', side: 'Sides' };
+const UNITS = ['kg', 'each', 'loaf', 'pack', 'head', 'litre'];
+const SLOTS = [['brunch', 'Brunch', ['brunch']], ['lunch', 'Lunch', ['lunch']], ['supper', 'Supper', ['meat', 'side']]];
+const IDEAS = { brunch: ['Bacon and eggs', 'Omelettes', 'Leftover braai meat with eggs', 'Pancakes'], lunch: ['Snackwich toasties', 'Hotdogs', 'Nuggets and chips', '2-minute noodles'], supper: ['Braai: boerewors', 'Braai: lamb chops', 'Potato salad', 'Green salad', 'Garlic bread', 'Pap and tomato sauce'] };
 
-const T = {
-  en: {
-    title: 'Family Meals', iam: 'I am', who: 'Who cooks?', brunch: 'Brunch', lunch: 'Lunch', supper: 'Supper', typeHere: 'Type what we are making',
-    buy: 'Things to buy', buyHint: 'Any shop. One thing per line.', more: 'More', swap: 'Swap this day with', swapPick: 'Choose a day',
-    clear: 'Empty this day', clearAgain: 'Tap again to empty', saved: 'Saved ✓', saveFail: 'Could not save. Check your internet and try again.',
-    shop: 'Shopping lists', shopFor: 'List for', copy: 'Copy the list', copied: 'Copied', noCook: 'No cooking days chosen yet.', missing: 'days still have no cook',
-    badLink: 'This link does not work. Please ask Hannelie for the right one.', closed: 'This plan is closed. Thank you!', loading: 'Loading...', offline: 'Could not reach the plan. We will keep trying.',
-    dates: 'Change the first and last day', from: 'First day', to: 'Last day', back: 'Back', calHint: 'Tap a day. Darker means more filled in.', noCookYet: 'No cook yet',
-    haveCook: 'have a cook', nothing: 'Nothing typed yet', all: 'Everything to buy', buyH: 'To buy', pickMe: 'Tap your name so your days stand out.', prev: 'Earlier day', next: 'Later day'
-  }
-};
-const IDEAS = {
-  brunch: ['Bacon and eggs', 'Omelettes', 'Leftover braai meat with eggs', 'Pancakes'],
-  lunch: ['Snackwich toasties', 'Hotdogs', 'Nuggets and chips', '2-minute noodles'],
-  supper: ['Braai: boerewors', 'Braai: lamb chops', 'Braai: rump steak', 'Braai: chicken wings', 'Potato salad', 'Green salad', 'Garlic bread', 'Pap and tomato sauce', 'Coleslaw']
-};
-
-const lang = 'en'; let me = '', view = 'cal', cur = '', month = '', shopFam = '', status = 'loading', confirmClear = '';
+let me = '', view = 'cal', cur = '', month = '', shopFam = '', status = 'loading', editing = null, confirmClear = '', confirmDel = '';
 try { me = localStorage.getItem('fm-me') || ''; } catch (e) { /* not fatal */ }
-let data = { settings: {}, plan: {} };
+let data = { settings: {}, prices: {}, meals: {}, plan: {} };
 let pending = 0, queue = Promise.resolve(), toastTimer = 0, lastJson = '';
 
 const $ = (id) => document.getElementById(id);
-const t = (k) => (T[lang] && T[lang][k]) || T.en[k] || k;
 function h(tag, p, ...kids) {
   const n = document.createElement(tag);
   if (p) for (const k in p) {
     const v = p[k]; if (v == null || v === false) continue;
-    if (k === 'cls') n.className = v; else if (k === 'text') n.textContent = v; else if (k === 'value') n.value = v;
+    if (k === 'cls') n.className = v; else if (k === 'text') n.textContent = v; else if (k === 'value') n.value = v; else if (k === 'checked') n.checked = !!v;
     else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? '' : v);
   }
   for (const c of kids.flat()) { if (c == null || c === false) continue; n.append(c.nodeType ? c : document.createTextNode(String(c))); }
   return n;
 }
+const money = (n) => 'R' + Math.round(n).toLocaleString('en-ZA').replace(/,/g, ' ');
+const num = (v) => { const n = parseFloat(String(v).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'item';
 const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const settings = () => Object.assign({ start: '2026-12-20', end: '2027-01-07', title: '' }, (data.settings && data.settings.main) || {});
-const title = () => settings().title || t('title');
-const loc = () => 'en-ZA';
+const lines = (s) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
+const pick = (key, val) => { try { localStorage.setItem(key, val); } catch (e) { /* not fatal */ } };
+
+function settings() {
+  const s = (data.settings && data.settings.main) || {}; const def = { XH: { adults: 2, kids: 2, budget: 0 }, LO: { adults: 2, kids: 2, budget: 0 } };
+  const f = {}; ['XH', 'LO'].forEach((k) => { f[k] = Object.assign({}, def[k], (s.families || {})[k] || {}); });
+  return { start: s.start || '2026-12-20', end: s.end || '2027-01-07', title: s.title || 'Family Meals', kidFactor: s.kidFactor != null ? s.kidFactor : 0.5, families: f, closed: !!s.closed };
+}
+const prices = () => (data.prices && data.prices.main && data.prices.main.items) || {};
+const meals = () => { const o = {}; Object.entries(data.meals || {}).forEach(([id, m]) => { if (m && m.name) o[id] = m; }); return o; };
 function days() {
   const s = settings(); const out = [];
   const a = new Date(s.start + 'T00:00:00'), b = new Date(s.end + 'T00:00:00');
@@ -126,11 +148,29 @@ function days() {
   for (let d = a, n = 0; d <= b && n < 60; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), n++) out.push(iso(d));
   return out;
 }
-const dayLabel = (d) => new Date(d + 'T00:00:00').toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' });
-const shortLabel = (d) => new Date(d + 'T00:00:00').toLocaleDateString(loc(), { day: 'numeric', month: 'short' });
-const dayOf = (d) => Object.assign({ cook: '', brunch: '', lunch: '', supper: '', buy: '' }, (data.plan && data.plan[d]) || {});
-const lines = (s) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
-const SLOTS = ['brunch', 'lunch', 'supper'];
+const dayLabel = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' });
+const shortLabel = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
+const arr = (v) => (Array.isArray(v) ? v : typeof v === 'string' && v.trim() ? ['x:' + v.trim()] : []); // older typed days become typed items
+function dayOf(d) { const p = (data.plan && data.plan[d]) || {}; return { cook: p.cook || '', brunch: arr(p.brunch), lunch: arr(p.lunch), supper: arr(p.supper), buy: p.buy || '' }; }
+const mealsOfDay = (d) => { const p = dayOf(d); return [].concat(p.brunch, p.lunch, p.supper); };
+const nameOf = (id) => { const m = meals()[id]; return m ? m.name : String(id).indexOf('x:') === 0 ? String(id).slice(2) : 'Removed meal'; };
+
+/* ---- what to buy, worked out from the meals that came from the list (typed meals have no list to work from) ---- */
+function eaters() { const s = settings(); return ['XH', 'LO'].reduce((t, k) => t + s.families[k].adults + s.kidFactor * s.families[k].kids, 0); }
+function needs(ids) {
+  const e = eaters(); const out = {}; const M = meals(); const P = prices();
+  ids.forEach((id) => {
+    const m = M[id]; if (!m) return;
+    (m.ingredients || []).forEach((ing) => {
+      const it = P[ing.item];
+      const o = out[ing.item] || (out[ing.item] = { key: ing.item, name: it ? it.name : ing.item, unit: it ? it.unit : '', store: it ? it.store : '', qty: 0, cost: 0, priced: !!(it && it.price > 0) });
+      o.qty += ing.qty * e; o.cost += it ? ing.qty * e * it.price : 0;
+    });
+  });
+  return out;
+}
+const dayCost = (d) => Object.values(needs(mealsOfDay(d))).reduce((t, o) => t + o.cost, 0);
+function shopping(fam) { const ids = []; days().forEach((d) => { if (dayOf(d).cook === fam) ids.push(...mealsOfDay(d)); }); return needs(ids); }
 
 /* ---- store ---- */
 async function apiLoad() {
@@ -141,138 +181,260 @@ async function apiLoad() {
   if (!r.ok) throw new Error('load');
   return (await r.json()).data || {};
 }
-async function apiSave(coll, id, value) {
-  if (DEMO) { const c = JSON.parse(localStorage.getItem('fm-demo') || '{}'); (c[coll] = c[coll] || {})[id] = value; localStorage.setItem('fm-demo', JSON.stringify(c)); return; }
-  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: K, coll, id, value }) });
+async function apiSave(coll, id, value, del) {
+  if (DEMO) { const c = JSON.parse(localStorage.getItem('fm-demo') || '{}'); c[coll] = c[coll] || {}; if (del) delete c[coll][id]; else c[coll][id] = value; localStorage.setItem('fm-demo', JSON.stringify(c)); return; }
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(del ? { k: K, coll, id, del: true } : { k: K, coll, id, value }) });
   if (!r.ok) throw new Error('save');
 }
 function toast(text, bad) {
-  const el = $('toast'); el.textContent = text; el.className = 'toast' + (bad ? ' bad' : '') + (view === 'cal' ? ' high' : ''); el.hidden = false;
+  const el = $('toast'); el.textContent = text; el.className = 'toast' + (bad ? ' bad' : ''); el.hidden = false;
   clearTimeout(toastTimer); if (!bad) toastTimer = setTimeout(() => { el.hidden = true; }, 2000);
 }
-function save(coll, id, value) {
+function save(coll, id, value, del) {
   pending++;
-  queue = queue.then(() => apiSave(coll, id, value)).then(() => toast(t('saved'))).catch(() => toast(t('saveFail'), true)).finally(() => { pending--; });
+  queue = queue.then(() => apiSave(coll, id, value, del)).then(() => toast('Saved ✓')).catch(() => toast('Could not save. Check your internet and try again.', true)).finally(() => { pending--; });
 }
 function setDay(d, patch, rerender) { const next = Object.assign(dayOf(d), patch); (data.plan = data.plan || {})[d] = next; save('plan', d, next); if (rerender) render(); }
 function swapDays(a, b) { const pa = dayOf(a), pb = dayOf(b); data.plan[a] = pb; data.plan[b] = pa; save('plan', a, pb); save('plan', b, pa); render(); }
-function setDates(patch) { const next = Object.assign(settings(), patch); (data.settings = data.settings || {}).main = next; save('settings', 'main', next); render(); }
-const pick = (key, val) => { try { localStorage.setItem(key, val); } catch (e) { /* not fatal */ } };
+function setSettings(next) { (data.settings = data.settings || {}).main = next; save('settings', 'main', next); render(); }
+function setPrices(items) { data.prices = { main: { items } }; save('prices', 'main', { items }); render(); }
+function setMeal(id, m) { (data.meals = data.meals || {})[id] = m; save('meals', id, m); render(); }
+function delMeal(id) {
+  delete data.meals[id]; save('meals', id, null, true);
+  Object.keys(data.plan || {}).forEach((d) => { const p = dayOf(d); let ch = false; ['brunch', 'lunch', 'supper'].forEach((s) => { if (p[s].includes(id)) { p[s] = p[s].filter((x) => x !== id); ch = true; } }); if (ch) { data.plan[d] = p; save('plan', d, p); } });
+  render();
+}
+
+/* ---- pieces ---- */
+const whoRow = () => h('div', { cls: 'row' }, h('span', { cls: 'muted', style: 'font-weight:700', text: 'I am' }), ...['XH', 'LO'].map((k) => h('button', { type: 'button', cls: 'grow ' + k.toLowerCase(), 'aria-pressed': String(me === k), text: FAM[k], onclick: () => { me = me === k ? '' : k; pick('fm-me', me); render(); } })));
+function go(v) { view = v; confirmClear = ''; render(); window.scrollTo(0, 0); }
+function openDay(d) { cur = d; view = 'day'; render(); window.scrollTo(0, 0); }
+const backBar = (label, to) => h('div', { cls: 'row between' }, h('button', { type: 'button', cls: 'small', text: '‹ ' + label, onclick: () => go(to) }));
+
+const head = () => [h('h1', { text: settings().title }), whoRow()];
+
+function slotRow(d, slot, label, kinds) {
+  const p = dayOf(d); const chosen = p[slot]; const M = meals();
+  const opts = Object.entries(M).filter(([, m]) => kinds.includes(m.kind)).sort((a, b) => a[1].name.localeCompare(b[1].name));
+  const sel = h('select', { cls: 'add', 'aria-label': 'Add ' + label.toLowerCase() + ' from the list for ' + dayLabel(d), onchange: (e) => { const v = e.target.value; e.target.value = ''; if (v) setDay(d, { [slot]: chosen.concat(v) }, true); } },
+    h('option', { value: '', text: '+ From the list' }),
+    kinds.length > 1 ? kinds.map((k) => { const g = opts.filter(([, m]) => m.kind === k); return g.length ? h('optgroup', { label: KINDS[k] }, g.map(([id, m]) => h('option', { value: id, text: m.name }))) : null; }) : opts.map(([id, m]) => h('option', { value: id, text: m.name })));
+  const free = h('input', { type: 'text', cls: 'free', list: 'dl-' + slot, autocomplete: 'off', placeholder: 'Type your own', 'aria-label': 'Type your own ' + label.toLowerCase() + ' for ' + dayLabel(d), onchange: (e) => { const t = e.target.value.trim(); if (t) setDay(d, { [slot]: chosen.concat('x:' + t) }, true); } });
+  return h('div', { cls: 'slot' }, h('b', { text: label }),
+    h('div', { cls: 'chips' }, chosen.map((id, i) => h('span', { cls: 'chip' }, nameOf(id), h('button', { type: 'button', 'aria-label': 'Remove ' + nameOf(id), text: '×', onclick: () => setDay(d, { [slot]: chosen.filter((_, j) => j !== i) }, true) }))),
+      opts.length ? sel : null, free));
+}
+
+function dayCard(d, single) {
+  const p = dayOf(d); const cost = dayCost(d); const list = days();
+  const others = list.filter((x) => x !== d);
+  return h('section', { id: 'day-' + d, cls: 'card ' + (p.cook === 'XH' ? 'xh' : p.cook === 'LO' ? 'lo' : '') + (me && p.cook === me ? ' mine' : ''), 'aria-label': dayLabel(d) },
+    single ? null : h('h2', { text: dayLabel(d) }),
+    h('div', { cls: 'two', role: 'group', 'aria-label': 'Who cooks' }, ['XH', 'LO'].map((k) => h('button', { type: 'button', cls: k.toLowerCase(), 'aria-pressed': String(p.cook === k), text: FAM[k] + ' cooks', onclick: () => setDay(d, { cook: p.cook === k ? '' : k }, true) }))),
+    SLOTS.map(([s, l, kinds]) => slotRow(d, s, l, kinds)),
+    h('label', null, 'Things to buy (any shop, one per line)', h('textarea', { id: 'buy-' + d, rows: '2', value: p.buy, onchange: (e) => setDay(d, { buy: e.target.value }, false) })),
+    p.cook && cost > 0 ? h('p', { cls: 'small muted' }, FAM[p.cook] + ' cooks. About ', h('span', { cls: 'cost', text: money(cost) }), ' from the list meals.') : null,
+    h('details', null, h('summary', { text: 'More for this day' }), h('div', { cls: 'col' },
+      h('label', null, 'Swap this day with', h('select', { onchange: (e) => { const x = e.target.value; if (x) swapDays(d, x); } }, h('option', { value: '', text: 'Choose a day' }), others.map((x) => h('option', { value: x, text: dayLabel(x) })))),
+      h('button', { type: 'button', text: confirmClear === d ? 'Tap again to empty' : 'Empty this day', onclick: () => { if (confirmClear !== d) { confirmClear = d; render(); setTimeout(() => { if (confirmClear === d) { confirmClear = ''; render(); } }, 5000); return; } confirmClear = ''; setDay(d, { cook: '', brunch: [], lunch: [], supper: [], buy: '' }, true); } }))));
+}
+const datalists = () => SLOTS.map(([s]) => h('datalist', { id: 'dl-' + s }, IDEAS[s].map((x) => h('option', { value: x }))));
 
 /* ---- screens ---- */
-function topBar(back) {
-  return h('div', { cls: 'row between' },
-    back ? h('button', { type: 'button', cls: 'small', text: '‹ ' + t('back'), onclick: () => { view = 'cal'; render(); window.scrollTo(0, 0); } }) : h('h1', { text: title() }));
-}
-const whoRow = () => h('div', { cls: 'row' }, h('span', { cls: 'muted', style: 'font-weight:700', text: t('iam') }), ...['XH', 'LO'].map((k) => h('button', { type: 'button', cls: 'grow ' + k.toLowerCase(), 'aria-pressed': String(me === k), text: FAM[k], onclick: () => { me = me === k ? '' : k; pick('fm-me', me); render(); } })));
-
-function openDay(d) { cur = d; view = 'day'; render(); window.scrollTo(0, 0); }
-
 function viewCal() {
-  const v = h('div', { style: 'display:flex;flex-direction:column;gap:12px' });
-  v.append(topBar(false), whoRow());
-  const list = days(); if (!list.length) { v.append(h('div', { cls: 'card', text: '—' })); return v; }
-  const set = new Set(list);
-  const months = []; list.forEach((d) => { const m = d.slice(0, 7); if (!months.includes(m)) months.push(m); });
+  const v = h('div', { cls: 'col' }); v.append(...head());
+  const list = days(); if (!list.length) { v.append(h('div', { cls: 'card', text: 'Choose the first and last day under More, Setup.' })); return v; }
+  const set = new Set(list); const months = []; list.forEach((d) => { const m = d.slice(0, 7); if (!months.includes(m)) months.push(m); });
   if (!months.includes(month)) month = months[0];
-  const mi = months.indexOf(month);
-  const first = new Date(month + '-01T00:00:00');
+  const mi = months.indexOf(month); const first = new Date(month + '-01T00:00:00');
   v.append(h('div', { cls: 'row between' },
     h('button', { type: 'button', 'aria-label': 'Previous month', text: '‹', disabled: mi === 0, style: 'min-width:60px', onclick: () => { month = months[mi - 1]; render(); } }),
-    h('h2', { text: first.toLocaleDateString(loc(), { month: 'long', year: 'numeric' }) }),
+    h('h2', { text: first.toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' }) }),
     h('button', { type: 'button', 'aria-label': 'Next month', text: '›', disabled: mi === months.length - 1, style: 'min-width:60px', onclick: () => { month = months[mi + 1]; render(); } })));
   const grid = h('div', { cls: 'cal' });
-  for (let i = 0; i < 7; i++) grid.append(h('div', { cls: 'cal-h', text: new Date(2026, 11, 7 + i).toLocaleDateString(loc(), { weekday: 'short' }).slice(0, 3) })); // 7 Dec 2026 is a Monday
+  for (let i = 0; i < 7; i++) grid.append(h('div', { cls: 'cal-h', text: new Date(2026, 11, 7 + i).toLocaleDateString('en-ZA', { weekday: 'short' }).slice(0, 3) })); // 7 Dec 2026 is a Monday
   for (let i = 0; i < (first.getDay() + 6) % 7; i++) grid.append(h('div'));
   const dim = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
   for (let n = 1; n <= dim; n++) {
     const d = iso(new Date(first.getFullYear(), first.getMonth(), n));
     if (!set.has(d)) { grid.append(h('div', { cls: 'cal-x', text: String(n) })); continue; }
-    const p = dayOf(d); const filled = SLOTS.filter((s) => p[s]).length;
+    const p = dayOf(d); const filled = SLOTS.filter(([s]) => p[s].length).length;
     const pct = p.cook ? 28 + 24 * filled : 0; const c = p.cook === 'XH' ? 'xh' : p.cook === 'LO' ? 'lo' : '';
-    grid.append(h('button', {
-      type: 'button', cls: 'cal-d ' + c + (pct >= 70 ? ' strong' : '') + (me && p.cook === me ? ' mine' : ''), style: p.cook ? 'background:color-mix(in srgb, var(--' + c + ') ' + pct + '%, var(--surface))' : null,
-      'aria-label': dayLabel(d) + ', ' + (p.cook ? FAM[p.cook] : t('noCookYet')) + ', ' + filled + '/3', onclick: () => openDay(d)
-    }, h('span', { text: String(n) }), h('span', { cls: 'dots' }, SLOTS.map((s) => h('i', { cls: p[s] ? 'on' : '' })))));
+    grid.append(h('button', { type: 'button', cls: 'cal-d ' + c + (pct >= 70 ? ' strong' : '') + (me && p.cook === me ? ' mine' : ''), style: p.cook ? 'background:color-mix(in srgb, var(--' + c + ') ' + pct + '%, var(--surface))' : null,
+      'aria-label': dayLabel(d) + ', ' + (p.cook ? FAM[p.cook] : 'no cook yet') + ', ' + filled + ' of 3', onclick: () => openDay(d) },
+      h('span', { text: String(n) }), h('span', { cls: 'dots' }, SLOTS.map(([s]) => h('i', { cls: p[s].length ? 'on' : '' })))));
   }
   v.append(h('div', { cls: 'card', style: 'padding:10px' }, grid));
   const cooked = list.filter((d) => dayOf(d).cook).length;
-  v.append(h('div', { cls: 'legend' },
-    h('span', null, h('span', { cls: 'sw', style: 'background:var(--xh)' }), FAM.XH), h('span', null, h('span', { cls: 'sw', style: 'background:var(--lo)' }), FAM.LO), h('span', null, h('span', { cls: 'sw' }), t('noCookYet'))));
-  v.append(h('p', { cls: 'muted', style: 'font-size:.8rem', text: cooked + ' / ' + list.length + ' ' + t('haveCook') + '. ' + t('calHint') }));
-  // the shopping button stays at the bottom of the screen so it is always in reach
-  v.append(h('div', { cls: 'dock' }, h('button', { type: 'button', cls: 'big', text: t('shop'), onclick: () => { view = 'shop'; render(); window.scrollTo(0, 0); } })));
-  const s = settings();
-  v.append(h('details', null, h('summary', { text: t('dates') }), h('div', { cls: 'two' },
-    h('label', null, t('from'), h('input', { type: 'date', value: s.start, onchange: (e) => { if (e.target.value) setDates({ start: e.target.value }); } })),
-    h('label', null, t('to'), h('input', { type: 'date', value: s.end, onchange: (e) => { if (e.target.value) setDates({ end: e.target.value }); } })))));
+  v.append(h('div', { cls: 'legend' }, h('span', null, h('span', { cls: 'sw', style: 'background:var(--xh)' }), FAM.XH), h('span', null, h('span', { cls: 'sw', style: 'background:var(--lo)' }), FAM.LO), h('span', null, h('span', { cls: 'sw' }), 'No cook yet')));
+  v.append(h('p', { cls: 'muted small', text: cooked + ' / ' + list.length + ' days have a cook. Tap a day. Darker means more filled in.' }));
+  v.append(h('div', { cls: 'two' }, h('button', { type: 'button', cls: 'big', text: 'Overview', onclick: () => go('days') }), h('button', { type: 'button', cls: 'big', text: 'Shopping list', onclick: () => go('shop') })));
+  v.append(h('button', { type: 'button', cls: 'small ghost', style: 'align-self:center', text: 'Meals, prices and setup', onclick: () => go('more') }));
   return v;
 }
 
 function viewDay() {
   const list = days(); const d = cur; const i = list.indexOf(d);
   if (i < 0) { view = 'cal'; return viewCal(); }
-  const p = dayOf(d);
-  const v = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
-  v.append(topBar(true));
-  SLOTS.forEach((s) => v.append(h('datalist', { id: 'dl-' + s }, IDEAS[s].map((x) => h('option', { value: x })))));
+  const v = h('div', { cls: 'col', style: 'gap:10px' });
+  v.append(backBar('Calendar', 'cal'), ...datalists());
   v.append(h('div', { cls: 'row between' },
-    h('button', { type: 'button', 'aria-label': t('prev'), text: '‹', disabled: i === 0, style: 'min-width:60px', onclick: () => openDay(list[i - 1]) }),
+    h('button', { type: 'button', 'aria-label': 'Earlier day', text: '‹', disabled: i === 0, style: 'min-width:60px', onclick: () => openDay(list[i - 1]) }),
     h('h2', { style: 'text-align:center', text: dayLabel(d) }),
-    h('button', { type: 'button', 'aria-label': t('next'), text: '›', disabled: i === list.length - 1, style: 'min-width:60px', onclick: () => openDay(list[i + 1]) })));
-  const card = h('div', { cls: 'card ' + (p.cook === 'XH' ? 'xh' : p.cook === 'LO' ? 'lo' : '') });
-  card.append(h('div', { cls: 'two', role: 'group', 'aria-label': t('who') }, ['XH', 'LO'].map((k) => h('button', { type: 'button', cls: k.toLowerCase(), 'aria-pressed': String(p.cook === k), text: FAM[k], onclick: () => setDay(d, { cook: p.cook === k ? '' : k }, true) }))));
-  SLOTS.forEach((s) => card.append(h('label', null, t(s), h('input', { type: 'text', id: s + '-' + d, value: p[s], list: 'dl-' + s, autocomplete: 'off', placeholder: t('typeHere'), onchange: (e) => { setDay(d, { [s]: e.target.value.trim() }, false); } }))));
-  card.append(h('label', null, t('buy') + ' (' + t('buyHint') + ')', h('textarea', { id: 'buy-' + d, rows: '2', value: p.buy, onchange: (e) => { setDay(d, { buy: e.target.value }, false); } })));
-  v.append(card);
-  const others = list.filter((x) => x !== d);
-  v.append(h('details', null, h('summary', { text: t('more') }), h('div', { style: 'display:flex;flex-direction:column;gap:10px' },
-    h('label', null, t('swap'), h('select', { onchange: (e) => { const x = e.target.value; if (x) { swapDays(d, x); } } }, h('option', { value: '', text: t('swapPick') }), others.map((x) => h('option', { value: x, text: dayLabel(x) })))),
-    h('button', { type: 'button', text: confirmClear === d ? t('clearAgain') : t('clear'), onclick: () => { if (confirmClear !== d) { confirmClear = d; render(); setTimeout(() => { if (confirmClear === d) { confirmClear = ''; render(); } }, 5000); return; } confirmClear = ''; setDay(d, { cook: '', brunch: '', lunch: '', supper: '', buy: '' }, true); } }))));
+    h('button', { type: 'button', 'aria-label': 'Later day', text: '›', disabled: i === list.length - 1, style: 'min-width:60px', onclick: () => openDay(list[i + 1]) })));
+  v.append(dayCard(d, true));
+  return v;
+}
+
+function viewDays() {
+  const v = h('div', { cls: 'col', style: 'gap:8px' });
+  v.append(backBar('Calendar', 'cal'), h('h2', { text: 'Overview' }), h('p', { cls: 'small muted', text: 'Everything planned, day by day. Tap a day to change it.' }));
+  days().forEach((d) => {
+    const p = dayOf(d); const c = p.cook === 'XH' ? 'xh' : p.cook === 'LO' ? 'lo' : '';
+    const parts = SLOTS.map(([sl, l]) => (p[sl].length ? l + ': ' + p[sl].map(nameOf).join(', ') : null)).filter(Boolean);
+    const buy = lines(p.buy);
+    v.append(h('button', { type: 'button', cls: 'ov ' + c + (me && p.cook === me ? ' mine' : ''), 'aria-label': dayLabel(d), onclick: () => openDay(d) },
+      h('span', { cls: 'ov-d', text: dayLabel(d) }),
+      h('span', { cls: 'ov-c', text: p.cook ? FAM[p.cook] + ' cooks' : 'No cook yet' }),
+      h('span', { cls: 'ov-m' + (parts.length ? '' : ' muted'), text: parts.length ? parts.join(' \u00b7 ') : 'Nothing planned yet' }),
+      buy.length ? h('span', { cls: 'ov-m muted', text: 'To buy: ' + buy.join(', ') }) : null));
+  });
   return v;
 }
 
 function viewShop() {
-  const fam = shopFam || me || 'XH';
-  const v = h('div', { style: 'display:flex;flex-direction:column;gap:12px' });
-  v.append(topBar(true), h('h2', { text: t('shop') }));
-  v.append(h('div', { cls: 'two' }, ['XH', 'LO'].map((k) => h('button', { type: 'button', cls: k.toLowerCase(), 'aria-pressed': String(fam === k), text: t('shopFor') + ' ' + FAM[k], onclick: () => { shopFam = k; render(); } }))));
+  const s = settings(); const fam = shopFam || me || 'XH';
+  const v = h('div', { cls: 'col' }); v.append(backBar('Calendar', 'cal'));
+  v.append(h('div', { cls: 'two' }, ['XH', 'LO'].map((k) => h('button', { type: 'button', cls: k.toLowerCase(), 'aria-pressed': String(fam === k), text: 'List for ' + FAM[k], onclick: () => { shopFam = k; render(); } }))));
   const all = days(); const cookDays = all.filter((d) => dayOf(d).cook === fam);
   const none = all.filter((d) => !dayOf(d).cook).length;
-  if (none) v.append(h('p', { cls: 'warn', text: none + ' ' + t('missing') }));
-  if (!cookDays.length) { v.append(h('div', { cls: 'card', text: t('noCook') })); return v; }
-  const buyAll = []; cookDays.forEach((d) => lines(dayOf(d).buy).forEach((l) => buyAll.push([l, d])));
-  v.append(h('div', { cls: 'card' }, h('h2', { text: t('all') }),
-    buyAll.length ? h('ul', null, buyAll.map(([l, d]) => h('li', null, l, h('span', { cls: 'tag', text: shortLabel(d) })))) : h('p', { cls: 'muted', text: t('nothing') })));
-  cookDays.forEach((d) => {
-    const p = dayOf(d); const menu = SLOTS.filter((s) => p[s]).map((s) => t(s) + ': ' + p[s]);
-    v.append(h('div', { cls: 'card ' + fam.toLowerCase() }, h('h2', { text: dayLabel(d) }), menu.length ? h('ul', null, menu.map((m) => h('li', { text: m }))) : h('p', { cls: 'muted', text: t('nothing') })));
+  if (none) v.append(h('p', { cls: 'warn', text: none + ' days still have no cook.' }));
+  if (!cookDays.length) { v.append(h('div', { cls: 'card', text: FAM[fam] + ' has no cooking days yet.' })); return v; }
+  const items = Object.values(shopping(fam)); const total = items.reduce((t, o) => t + o.cost, 0); const missing = items.filter((o) => !o.priced); const budget = s.families[fam].budget;
+  v.append(h('div', { cls: 'card' }, h('p', { cls: 'small muted', text: 'Cooking days: ' + cookDays.map(shortLabel).join(', ') }),
+    items.length ? h('div', { cls: 'row between' }, h('h2', { text: 'About ' + money(total) }), budget > 0 ? h('span', { cls: 'cost small', style: 'color:' + (total > budget ? 'var(--warn)' : 'var(--lo)'), text: total > budget ? money(total - budget) + ' over ' + money(budget) : money(budget - total) + ' left of ' + money(budget) }) : h('span', { cls: 'small muted', text: 'Set a budget in Setup' })) : h('p', { cls: 'muted', text: 'No list meals yet, so no estimate.' }),
+    missing.length ? h('div', { cls: 'warn', text: missing.length + ' item' + (missing.length === 1 ? ' has' : 's have') + ' no price yet. Add them under More, Prices.' }) : null));
+  const groups = {}; items.forEach((o) => { (groups[o.store || 'Shop'] = groups[o.store || 'Shop'] || []).push(o); });
+  const qty = (o) => (['each', 'loaf', 'pack', 'head'].includes(o.unit) ? Math.ceil(o.qty - 0.001) : Math.round(o.qty * 10) / 10) + ' ' + o.unit;
+  Object.keys(groups).sort().forEach((g) => {
+    const a = groups[g].sort((x, y) => x.name.localeCompare(y.name));
+    v.append(h('div', { cls: 'card' }, h('div', { cls: 'row between' }, h('h3', { text: g }), h('span', { cls: 'cost small', text: money(a.reduce((t, o) => t + o.cost, 0)) })),
+      h('ul', { cls: 'list' }, a.map((o) => h('li', null, h('span', null, o.name, o.priced ? null : h('span', { cls: 'badge', text: 'needs a price' })), h('span', { cls: 'q', text: qty(o) }), h('span', { cls: 'c', text: o.priced ? money(o.cost) : '' }))))));
   });
-  const text = () => FAM[fam] + ' (' + cookDays.length + ')\n' + buyAll.map(([l, d]) => '- ' + l + ' (' + shortLabel(d) + ')').join('\n');
-  const b = h('button', { type: 'button', cls: 'big', text: t('copy') });
-  b.addEventListener('click', () => { const ok = () => { b.textContent = t('copied'); setTimeout(() => { b.textContent = t('copy'); }, 1800); }; try { navigator.clipboard.writeText(text()).then(ok, () => toast(t('saveFail'), true)); } catch (e) { toast(t('saveFail'), true); } });
+  const typed = cookDays.map((d) => [d, lines(dayOf(d).buy)]).filter((x) => x[1].length);
+  if (typed.length) v.append(h('div', { cls: 'card' }, h('h3', { text: 'Typed in' }), h('ul', { cls: 'list' }, typed.map(([d, l]) => h('li', null, h('span', { text: l.join(', ') }), h('span', { cls: 'q', text: shortLabel(d) }), h('span'))))));
+  const typedMeals = cookDays.map((d) => [d, mealsOfDay(d).filter((id) => String(id).indexOf('x:') === 0).map(nameOf)]).filter((x) => x[1].length);
+  if (typedMeals.length) v.append(h('div', { cls: 'card' }, h('h3', { text: 'Meals you typed' }), h('ul', { cls: 'list' }, typedMeals.map(([d, l]) => h('li', null, h('span', { text: l.join(', ') }), h('span', { cls: 'q', text: shortLabel(d) }), h('span'))))));
+  const text = () => FAM[fam] + ' shopping, ' + cookDays.length + ' cooking days\n' + Object.keys(groups).sort().map((g) => g + '\n' + groups[g].map((o) => '- ' + o.name + ': ' + qty(o)).join('\n')).join('\n\n') + (typed.length ? '\n\nTyped in\n' + typed.map(([d, l]) => '- ' + shortLabel(d) + ': ' + l.join(', ')).join('\n') : '');
+  const b = h('button', { type: 'button', cls: 'big', text: 'Copy the list' });
+  b.addEventListener('click', () => { const ok = () => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy the list'; }, 1800); }; try { navigator.clipboard.writeText(text()).then(ok, () => toast('Copy did not work here.', true)); } catch (e) { toast('Copy did not work here.', true); } });
   v.append(b);
   return v;
 }
 
+function viewMore() {
+  const v = h('div', { cls: 'col' }); v.append(backBar('Calendar', 'cal'), h('h2', { text: 'Meals, prices and setup' }));
+  [['meals', 'Meals', 'The usual meals and what each one needs'], ['prices', 'Prices', 'One price per item for the estimates'], ['setup', 'Setup', 'Dates, how many are eating, budgets']].forEach(([k, l, sub]) => v.append(h('button', { type: 'button', style: 'min-height:72px;text-align:left;padding:10px 16px', onclick: () => go(k) }, h('div', { text: l }), h('div', { cls: 'muted small', style: 'font-weight:500', text: sub }))));
+  return v;
+}
+
+function viewMeals() {
+  const v = h('div', { cls: 'col' }); v.append(backBar('More', 'more'));
+  if (editing) { v.append(editor()); return v; }
+  v.append(h('div', { cls: 'row between' }, h('h2', { text: 'Meals' }), h('button', { type: 'button', cls: 'small', text: 'Add a meal', onclick: () => { editing = { id: null, name: '', kind: 'side', ingredients: [{ item: '', qty: 0 }] }; render(); } })));
+  v.append(h('p', { cls: 'small muted', text: 'Amounts are per adult. A child counts as part of an adult (see Setup).' }));
+  const M = Object.entries(meals()); const P = prices();
+  if (!M.length) v.append(h('div', { cls: 'card muted', text: 'No meals yet. Add the usual ones and everyone can pick from them.' }));
+  Object.keys(KINDS).forEach((k) => {
+    const g = M.filter(([, m]) => m.kind === k).sort((a, b) => a[1].name.localeCompare(b[1].name)); if (!g.length) return;
+    v.append(h('div', { cls: 'card' }, h('h3', { text: KINDS[k] }), g.map(([id, m]) => h('details', null,
+      h('summary', { style: 'color:var(--ink)', text: m.name }),
+      h('ul', { cls: 'list' }, (m.ingredients || []).length ? m.ingredients.map((ing) => { const it = P[ing.item]; return h('li', null, h('span', { text: it ? it.name : ing.item }), h('span', { cls: 'q', text: ing.qty + ' ' + (it ? it.unit : '') }), h('span')); }) : [h('li', null, h('span', { cls: 'muted', text: 'Nothing to buy for this one.' }), h('span'), h('span'))]),
+      h('div', { cls: 'row', style: 'margin:6px 0 10px' },
+        h('button', { type: 'button', cls: 'small', text: 'Edit', onclick: () => { editing = { id, name: m.name, kind: m.kind, ingredients: (m.ingredients || []).map((x) => Object.assign({}, x)) }; render(); } }),
+        h('button', { type: 'button', cls: 'small', text: confirmDel === id ? 'Tap again to remove' : 'Remove', onclick: () => { if (confirmDel !== id) { confirmDel = id; render(); setTimeout(() => { if (confirmDel === id) { confirmDel = ''; render(); } }, 4000); return; } confirmDel = ''; delMeal(id); } }))))));
+  });
+  return v;
+}
+
+function editor() {
+  const e = editing; const items = Object.entries(prices()).sort((a, b) => a[1].name.localeCompare(b[1].name));
+  const box = h('div', { cls: 'card' }, h('h2', { text: e.id ? 'Edit meal' : 'New meal' }),
+    h('label', null, 'Name', h('input', { type: 'text', id: 'm-name', value: e.name, oninput: (x) => { e.name = x.target.value; } })),
+    h('label', null, 'Part of the day', h('select', { id: 'm-kind', onchange: (x) => { e.kind = x.target.value; } }, Object.entries(KINDS).map(([k, l]) => h('option', { value: k, text: l, selected: e.kind === k })))));
+  const rows = h('div');
+  e.ingredients.forEach((ing, i) => rows.append(h('div', { cls: 'ing' },
+    h('select', { 'aria-label': 'Ingredient', onchange: (x) => { ing.item = x.target.value; } }, h('option', { value: '', text: 'Choose item' }), items.map(([k, it]) => h('option', { value: k, text: it.name + ' (' + it.unit + ')', selected: ing.item === k }))),
+    h('input', { type: 'number', step: '0.01', min: '0', 'aria-label': 'Amount per adult', value: ing.qty || '', placeholder: 'per adult', oninput: (x) => { ing.qty = num(x.target.value); } }),
+    h('button', { type: 'button', cls: 'small', 'aria-label': 'Remove ingredient', text: '×', onclick: () => { e.ingredients.splice(i, 1); render(); } }))));
+  box.append(h('div', null, h('p', { cls: 'small muted', style: 'margin-bottom:8px', text: 'What it needs, per adult. Items come from the Prices list.' }), rows, h('button', { type: 'button', cls: 'small', text: 'Add an ingredient', onclick: () => { e.ingredients.push({ item: '', qty: 0 }); render(); } })));
+  box.append(h('div', { cls: 'two' },
+    h('button', { type: 'button', cls: 'big', text: 'Save meal', onclick: () => { if (!e.name.trim()) { toast('Give the meal a name first.', true); return; } const id = e.id || 'm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); const m = { name: e.name.trim(), kind: e.kind, ingredients: e.ingredients.filter((x) => x.item && x.qty > 0).map((x) => ({ item: x.item, qty: x.qty })) }; editing = null; setMeal(id, m); } }),
+    h('button', { type: 'button', text: 'Cancel', style: 'min-height:60px', onclick: () => { editing = null; render(); } })));
+  return box;
+}
+
+function viewPrices() {
+  const v = h('div', { cls: 'col' }); v.append(backBar('More', 'more'), h('h2', { text: 'Prices' }));
+  v.append(h('p', { cls: 'small muted', text: 'One price per item, used in every estimate. The starting prices are guesses. Please change them to what you really pay.' }));
+  const items = Object.assign({}, prices()); const keys = Object.keys(items).sort((a, b) => items[a].name.localeCompare(items[b].name));
+  const commit = () => setPrices(items);
+  if (!keys.length) v.append(h('div', { cls: 'card muted', text: 'No items yet. Add the first one below.' }));
+  keys.forEach((k) => {
+    const it = items[k];
+    v.append(h('div', { cls: 'card', style: 'gap:8px' }, h('div', { cls: 'row between' }, h('h3', { text: it.name }), h('button', { type: 'button', cls: 'small', 'aria-label': 'Remove ' + it.name, text: '×', onclick: () => { delete items[k]; commit(); } })),
+      h('div', { cls: 'two' },
+        h('label', null, 'Sold per', h('select', { onchange: (x) => { it.unit = x.target.value; commit(); } }, UNITS.map((u) => h('option', { value: u, text: u, selected: it.unit === u })))),
+        h('label', null, 'Price (R)', h('input', { type: 'number', step: '0.01', min: '0', value: it.price, onchange: (x) => { it.price = num(x.target.value); commit(); } }))),
+      h('label', null, 'Buy at', h('input', { type: 'text', value: it.store || '', onchange: (x) => { it.store = x.target.value.trim(); commit(); } }))));
+  });
+  const n = h('input', { type: 'text', id: 'p-name', placeholder: 'e.g. Boerewors' }), u = h('select', { id: 'p-unit' }, UNITS.map((x) => h('option', { value: x, text: x }))), p = h('input', { type: 'number', step: '0.01', min: '0', id: 'p-price', placeholder: 'Price' }), s = h('input', { type: 'text', id: 'p-store', placeholder: 'Any shop' });
+  v.append(h('div', { cls: 'card' }, h('h3', { text: 'Add an item' }), h('label', null, 'Name', n), h('div', { cls: 'two' }, h('label', null, 'Sold per', u), h('label', null, 'Price (R)', p)), h('label', null, 'Buy at', s),
+    h('button', { type: 'button', cls: 'big', text: 'Add item', onclick: () => { if (!n.value.trim()) { toast('Give the item a name.', true); return; } let key = slug(n.value); while (items[key]) key += '-2'; items[key] = { name: n.value.trim(), unit: u.value, price: num(p.value), store: s.value.trim() }; commit(); } })));
+  return v;
+}
+
+function viewSetup() {
+  const s = settings(); const v = h('div', { cls: 'col' }); v.append(backBar('More', 'more'), h('h2', { text: 'Setup' }));
+  const upd = (fn) => { const next = JSON.parse(JSON.stringify({ start: s.start, end: s.end, title: s.title, kidFactor: s.kidFactor, families: s.families, closed: s.closed })); fn(next); setSettings(next); };
+  v.append(h('div', { cls: 'card' }, h('h3', { text: 'The plan' }),
+    h('label', null, 'Name of the plan', h('input', { type: 'text', id: 's-title', value: s.title, onchange: (e) => upd((n) => { n.title = e.target.value.trim() || 'Family Meals'; }) })),
+    h('div', { cls: 'two' },
+      h('label', null, 'First day', h('input', { type: 'date', id: 's-start', value: s.start, onchange: (e) => { if (e.target.value) upd((n) => { n.start = e.target.value; }); } })),
+      h('label', null, 'Last day', h('input', { type: 'date', id: 's-end', value: s.end, onchange: (e) => { if (e.target.value) upd((n) => { n.end = e.target.value; }); } })))));
+  ['XH', 'LO'].forEach((k) => {
+    const f = s.families[k];
+    v.append(h('div', { cls: 'card ' + k.toLowerCase() }, h('h3', { text: FAM[k] }),
+      h('div', { cls: 'two' },
+        h('label', null, 'Adults eating', h('input', { type: 'number', min: '0', id: 's-' + k + '-a', value: f.adults, onchange: (e) => upd((n) => { n.families[k].adults = num(e.target.value); }) })),
+        h('label', null, 'Children eating', h('input', { type: 'number', min: '0', id: 's-' + k + '-k', value: f.kids, onchange: (e) => upd((n) => { n.families[k].kids = num(e.target.value); }) }))),
+      h('label', null, 'Grocery budget for these days (R)', h('input', { type: 'number', min: '0', id: 's-' + k + '-b', value: f.budget || '', onchange: (e) => upd((n) => { n.families[k].budget = num(e.target.value); }) }))));
+  });
+  v.append(h('div', { cls: 'card' }, h('h3', { text: 'Portions' }),
+    h('label', null, 'A child counts as this much of an adult', h('input', { type: 'number', step: '0.1', min: '0', max: '1', id: 's-kid', value: s.kidFactor, onchange: (e) => upd((n) => { n.kidFactor = num(e.target.value); }) })),
+    h('p', { cls: 'small muted', text: 'The family that cooks feeds everyone, so the amounts count both families together.' })));
+  return v;
+}
+
 function render() {
-  document.documentElement.lang = lang; document.title = title();
+  document.documentElement.lang = 'en'; document.title = settings().title;
   const app = $('app'); app.textContent = '';
-  if (status === 'bad' || status === 'closed') { app.append(h('h1', { text: t('title') }), h('div', { cls: 'card', text: status === 'closed' ? t('closed') : t('badLink') })); return; }
-  if (status === 'loading') { app.append(topBar(false), h('p', { cls: 'muted', text: t('loading') })); return; }
-  if (status === 'offline') app.append(h('p', { cls: 'warn', text: t('offline') }));
-  app.append(view === 'day' ? viewDay() : view === 'shop' ? viewShop() : viewCal());
+  if (status === 'bad' || status === 'closed') { app.append(h('h1', { text: 'Family Meals' }), h('div', { cls: 'card', text: status === 'closed' ? 'This plan is closed. Thank you!' : 'This link does not work. Please ask Hannelie for the right one.' })); return; }
+  if (status === 'loading') { app.append(h('h1', { text: 'Family Meals' }), h('p', { cls: 'muted', text: 'Loading...' })); return; }
+  if (status === 'offline') app.append(h('p', { cls: 'warn', text: 'Could not reach the plan. We will keep trying.' }));
+  app.append(view === 'day' ? viewDay() : view === 'days' ? viewDays() : view === 'shop' ? viewShop() : view === 'more' ? viewMore() : view === 'meals' ? viewMeals() : view === 'prices' ? viewPrices() : view === 'setup' ? viewSetup() : viewCal());
 }
 
 async function refresh(first) {
   try {
     const d = await apiLoad(); const json = JSON.stringify(d);
-    if (first || (json !== lastJson && !pending && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))) { data = Object.assign({ settings: {}, plan: {} }, d); lastJson = json; status = 'ok'; render(); }
+    const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    if (first || (json !== lastJson && !pending && !typing && !editing)) { data = Object.assign({ settings: {}, prices: {}, meals: {}, plan: {} }, d); lastJson = json; status = 'ok'; render(); }
     else if (status !== 'ok') { status = 'ok'; render(); }
   } catch (e) {
     if (e && e.closed) { status = 'closed'; render(); return; }
     if (e && e.bad) { status = 'bad'; render(); return; }
-    if (first) { status = 'offline'; data = { settings: {}, plan: {} }; render(); }
+    if (first) { status = 'offline'; render(); }
   }
 }
 render(); refresh(true);
