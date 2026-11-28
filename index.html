@@ -18,10 +18,10 @@
   .cal-d.strong { color: #14181A; }
 }
 * { box-sizing: border-box; }
-html { font-size: 20px; }
+html { font-size: 18px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.4;
-  padding: 12px max(14px, env(safe-area-inset-right, 0px)) 96px max(14px, env(safe-area-inset-left, 0px)); }
-main { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  padding: 8px max(12px, env(safe-area-inset-right, 0px)) 84px max(14px, env(safe-area-inset-left, 0px)); }
+main { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 9px; }
 h1 { font-size: 1.45rem; margin: 0; line-height: 1.15; }
 h2 { font-size: 1.25rem; margin: 0; line-height: 1.2; }
 p { margin: 0; }
@@ -30,12 +30,12 @@ p { margin: 0; }
 .row.between { justify-content: space-between; flex-wrap: nowrap; }
 .grow { flex: 1 1 0; min-width: 0; }
 button, select, input, textarea { font: inherit; color: var(--ink); }
-button { min-height: 56px; padding: 0 14px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface); font-weight: 700; cursor: pointer; }
+button { min-height: 48px; padding: 0 12px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface); font-weight: 700; cursor: pointer; }
 button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 button.xh[aria-pressed="true"] { background: var(--xh); border-color: var(--xh); color: #fff; }
 button.lo[aria-pressed="true"] { background: var(--lo); border-color: var(--lo); color: #fff; }
 .wk { font-weight: 800; font-size: 1rem; padding: 14px 4px 6px; }
-.rowday { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 10px; align-items: start; text-align: left; width: 100%; min-height: 0; padding: 12px 76px 12px 12px; font-weight: 500; border-radius: 14px; border-left: 8px solid var(--line); }
+.rowday { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 10px; align-items: start; text-align: left; width: 100%; min-height: 0; padding: 9px 72px 9px 10px; font-weight: 500; border-radius: 14px; border-left: 8px solid var(--line); }
 .rdwrap { position: relative; }
 .rd-slot { display: flex; align-items: center; gap: 4px; border-radius: 8px; }
 .rd-slot.over { outline: 3px dashed var(--ink); background: var(--soft); }
@@ -60,21 +60,26 @@ button.lo[aria-pressed="true"] { background: var(--lo); border-color: var(--lo);
 .tick { list-style: none; padding: 0; margin: 0; }
 .tick li { margin: 0; border-top: 1px solid var(--line); }
 .tick li:first-child { border-top: 0; }
-.tickrow { flex-direction: row; align-items: center; gap: 12px; padding: 12px 0; font-weight: 600; font-size: 1rem; cursor: pointer; }
-.tickrow input { width: 30px; height: 30px; flex: none; accent-color: var(--lo); margin: 0; }
+.tickrow {$1padding: 8px 0; font-weight: 600; font-size: 1rem; cursor: pointer; }
+.tickrow input { width: 26px; height: 26px; flex: none; accent-color: var(--lo); margin: 0; }
 .tickrow .tl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tick li.done .tl { text-decoration: line-through; color: var(--muted); }
-button.big { min-height: 64px; width: 100%; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-button.small { min-height: 44px; font-size: .8rem; padding: 0 12px; }
+.strow { display: grid; grid-template-columns: minmax(0, 1fr) 62px 46px 46px 46px 32px; gap: 5px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.strow:first-child { border-top: 0; }
+.strow .sname { font-weight: 800; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strow input { min-height: 40px; padding: 2px 6px; font-size: .75rem; border-radius: 10px; }
+.strow button { min-height: 40px; padding: 0; font-size: .72rem; border-radius: 10px; }
+button.big { min-height: 52px; width: 100%; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.small { min-height: 40px; font-size: .8rem; padding: 0 12px; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
-input[type=text], input[type=date], textarea, select { width: 100%; min-height: 54px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); }
-textarea { min-height: 84px; resize: vertical; }
+input[type=text], input[type=date], textarea, select { width: 100%; min-height: 46px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); }
+textarea { min-height: 68px; resize: vertical; }
 label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: .85rem; }
-.card { background: var(--surface); border: 2px solid var(--line); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--surface); border: 2px solid var(--line); border-radius: 18px; padding: 11px 12px; display: flex; flex-direction: column; gap: 9px; }
 .card.xh { border-color: var(--xh); }
 .card.lo { border-color: var(--lo); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-details summary { min-height: 46px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: var(--muted); font-size: .85rem; }
+details summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: var(--muted); font-size: .85rem; }
 ul { margin: 0; padding-left: 1.1rem; }
 li { margin: 3px 0; }
 .tag { display: inline-block; font-size: .75rem; padding: 1px 9px; border-radius: 999px; background: var(--soft); color: var(--muted); margin-left: 6px; }
@@ -83,7 +88,7 @@ li { margin: 3px 0; }
 .warn { background: var(--soft); border-radius: 14px; padding: 10px 12px; font-size: .85rem; }
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .cal-h { text-align: center; font-size: .65rem; color: var(--muted); font-weight: 800; text-transform: uppercase; }
-.cal-d, .cal-x { min-height: 54px; min-width: 0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 3px 0; font-weight: 800; }
+.cal-d, .cal-x { min-height: 48px; min-width: 0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 3px 0; font-weight: 800; }
 .cal-d { border: 2px solid var(--line); background: var(--surface); }
 .cal-d.xh, .cal-d.lo { border-color: transparent; }
 .cal-d.strong { color: #fff; }
@@ -97,7 +102,7 @@ li { margin: 3px 0; }
 .dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px max(14px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); background: var(--bg); border-top: 2px solid var(--line); z-index: 10; }
 .dock button { max-width: 560px; display: block; margin: 0 auto; }
 .toast.high { bottom: 100px; }
-@media (max-width: 380px) { html { font-size: 19px; } }
+@media (max-width: 380px) { html { font-size: 17px; } }
 </style>
 </head>
 <body>
@@ -387,24 +392,28 @@ const isStaple = (text) => { const n = String(text).toLowerCase(); return staple
 const WHO = { XH: 'Xander&Hanna', LO: 'Landi&Ouma', BOTH: 'Both' };
 
 function viewStaples() {
-  const v = h('div', { style: 'display:flex;flex-direction:column;gap:12px' });
+  const v = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
   const list = stapleList(); const open = list.filter((s) => !s.who).length;
-  v.append(h('p', { cls: 'muted', style: 'font-size:.85rem', text: 'Things we all use. Tap a family to give a staple to them and it lands on their shopping list. Tap Both if both families buy it.' }));
+  v.append(h('p', { cls: 'muted', style: 'font-size:.8rem', text: 'Tap a family to give a staple to them. X&H = Xander&Hanna, L&O = Landi&Ouma.' }));
   if (open) v.append(h('p', { cls: 'warn', text: open + ' not given to anyone yet.' }));
+  const rows = h('div', { cls: 'card', style: 'padding:4px 10px;gap:0' });
   list.forEach((s) => {
     const set = (patch) => { saveStaples(stapleList().map((x) => (x.id === s.id ? Object.assign({}, x, patch) : x))); render(); };
-    v.append(h('div', { cls: 'card', style: 'gap:8px' },
-      h('div', { cls: 'row between' }, h('h3', { style: 'font-size:1.05rem', text: s.name }),
-        h('button', { type: 'button', cls: 'small', 'aria-label': 'Remove ' + s.name, text: '×', onclick: () => { saveStaples(stapleList().filter((x) => x.id !== s.id)); render(); } })),
-      h('input', { type: 'text', id: 'sq-' + s.id, value: s.qty, placeholder: 'How much (optional), e.g. 6 l', 'aria-label': 'How much ' + s.name, autocomplete: 'off', onchange: (e) => { saveStaples(stapleList().map((x) => (x.id === s.id ? Object.assign({}, x, { qty: e.target.value.trim() }) : x))); } }),
-      h('div', { style: 'display:grid;grid-template-columns:1fr 1fr 70px;gap:6px' }, ['XH', 'LO', 'BOTH'].map((k) => h('button', { type: 'button', cls: k === 'XH' ? 'xh' : k === 'LO' ? 'lo' : '', 'aria-pressed': String(s.who === k), style: 'padding:0 4px;font-size:.8rem', text: WHO[k], onclick: () => set({ who: s.who === k ? '' : k }) })))));
+    rows.append(h('div', { cls: 'strow' },
+      h('span', { cls: 'sname', text: s.name }),
+      h('input', { type: 'text', id: 'sq-' + s.id, value: s.qty, placeholder: 'qty', 'aria-label': 'How much ' + s.name, autocomplete: 'off', onchange: (e) => { saveStaples(stapleList().map((x) => (x.id === s.id ? Object.assign({}, x, { qty: e.target.value.trim() }) : x))); } }),
+      [['XH', 'X&H', 'xh'], ['LO', 'L&O', 'lo'], ['BOTH', 'Both', '']].map(([k, l, c]) => h('button', { type: 'button', cls: c, 'aria-pressed': String(s.who === k), 'aria-label': s.name + ': ' + WHO[k], text: l, onclick: () => set({ who: s.who === k ? '' : k }) })),
+      h('button', { type: 'button', 'aria-label': 'Remove ' + s.name, text: '×', onclick: () => { saveStaples(stapleList().filter((x) => x.id !== s.id)); render(); } })));
   });
-  const n = h('input', { type: 'text', id: 'staple-new', placeholder: 'Add a staple, e.g. Butter', autocomplete: 'off' });
-  v.append(h('div', { cls: 'card' }, h('h3', { text: 'Add a staple' }), n, h('button', { type: 'button', cls: 'big', text: 'Add', onclick: () => {
+  v.append(rows);
+  const n = h('input', { type: 'text', id: 'staple-new', placeholder: 'Add a staple, e.g. Butter', autocomplete: 'off', 'aria-label': 'Add a staple' });
+  const add = () => {
     const name = n.value.trim(); if (!name) { toast('Type the staple first.', true); return; }
     const cur = stapleList(); let id = slug(name); while (cur.some((x) => x.id === id)) id += '-2';
     saveStaples(cur.concat({ id, name: cap(name), qty: '', who: '' })); render();
-  } })));
+  };
+  n.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+  v.append(h('div', { style: 'display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px' }, n, h('button', { type: 'button', cls: 'big', style: 'width:auto;min-height:52px;padding:0 18px', text: 'Add', onclick: add })));
   return v;
 }
 
