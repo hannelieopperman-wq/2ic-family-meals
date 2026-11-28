@@ -57,6 +57,13 @@ button.lo[aria-pressed="true"] { background: var(--lo); border-color: var(--lo);
 .rd-who.xh { color: var(--xh); }
 .rd-who.lo { color: var(--lo); }
 .rd-add { color: var(--muted); }
+.tick { list-style: none; padding: 0; margin: 0; }
+.tick li { margin: 0; border-top: 1px solid var(--line); }
+.tick li:first-child { border-top: 0; }
+.tickrow { flex-direction: row; align-items: center; gap: 12px; padding: 12px 0; font-weight: 600; font-size: 1rem; cursor: pointer; }
+.tickrow input { width: 30px; height: 30px; flex: none; accent-color: var(--lo); margin: 0; }
+.tickrow .tl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tick li.done .tl { text-decoration: line-through; color: var(--muted); }
 button.big { min-height: 64px; width: 100%; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 button.small { min-height: 44px; font-size: .8rem; padding: 0 12px; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible { outline: 4px solid var(--ink); outline-offset: 2px; }
@@ -121,9 +128,9 @@ const IDEAS = {
   supper: ['Braai: boerewors', 'Braai: lamb chops', 'Braai: rump steak', 'Braai: chicken wings', 'Potato salad', 'Green salad', 'Garlic bread', 'Pap and tomato sauce', 'Coleslaw']
 };
 
-const lang = 'en'; let moveFrom = '', lastDrag = 0; let me = '', view = 'cal', cur = '', month = '', shopFam = '', status = 'loading', confirmClear = '';
+const lang = 'en'; let shopMode = 'plain'; let moveFrom = '', lastDrag = 0; let me = '', view = 'cal', cur = '', month = '', shopFam = '', status = 'loading', confirmClear = '';
 try { me = localStorage.getItem('fm-me') || ''; } catch (e) { /* not fatal */ }
-let data = { settings: {}, plan: {}, memory: {} };
+let data = { settings: {}, plan: {}, memory: {}, checked: {} };
 let pending = 0, queue = Promise.resolve(), toastTimer = 0, lastJson = '';
 
 const $ = (id) => document.getElementById(id);
@@ -344,6 +351,7 @@ function viewList() {
   return v;
 }
 
+/** Shopping: a plain list to shop from (just the item and a tick box), or the ingredients day by day. Ticks are shared by both views and by every phone. */
 function viewShop() {
   const fam = shopFam || me || 'XH';
   const v = h('div', { style: 'display:flex;flex-direction:column;gap:12px' });
@@ -353,14 +361,48 @@ function viewShop() {
   const none = all.filter((d) => !dayOf(d).cook).length;
   if (none) v.append(h('p', { cls: 'warn', text: none + ' ' + t('missing') }));
   if (!cookDays.length) { v.append(h('div', { cls: 'card', text: t('noCook') })); return v; }
-  const buyAll = []; cookDays.forEach((d) => { const pd = dayOf(d); lines(pd.buy).forEach((l) => buyAll.push([l, d])); });
-  v.append(h('div', { cls: 'card' }, h('h2', { text: t('all') }),
-    buyAll.length ? h('ul', null, buyAll.map(([l, d]) => h('li', null, l, h('span', { cls: 'tag', text: shortLabel(d) })))) : h('p', { cls: 'muted', text: t('nothing') })));
-  cookDays.forEach((d) => {
-    const p = dayOf(d); const menu = SLOTS.filter((s) => p[s]).map((s) => t(s) + ': ' + p[s]);
-    v.append(h('div', { cls: 'card ' + fam.toLowerCase() }, h('h2', { text: dayLabel(d) }), menu.length ? h('ul', null, menu.map((m) => h('li', { text: m }))) : h('p', { cls: 'muted', text: t('nothing') })));
-  });
-  const text = () => FAM[fam] + ' (' + cookDays.length + ')\n' + buyAll.map(([l, d]) => '- ' + l + ' (' + shortLabel(d) + ')').join('\n');
+  v.append(h('div', { cls: 'two' }, [['plain', 'Shopping list'], ['days', 'Ingredients by day']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(shopMode === k), text: l, onclick: () => { shopMode = k; render(); } }))));
+
+  const byDay = cookDays.map((d) => [d, lines(dayOf(d).buy)]);
+  const tkey = (l, d) => d + '|' + l.toLowerCase();
+  const valid = new Set(); byDay.forEach(([d, ls]) => ls.forEach((l) => valid.add(tkey(l, d))));
+  const ticksOf = () => { const o = {}; Object.keys((data.checked && data.checked[fam] && data.checked[fam].items) || {}).forEach((k) => { if (valid.has(k)) o[k] = 1; }); return o; };
+  const counter = h('span', { cls: 'muted', style: 'font-size:.85rem;font-weight:700' });
+  // the plain list joins the same item from different days into one line
+  const merged = new Map(); byDay.forEach(([d, ls]) => ls.forEach((l) => { const k = l.toLowerCase(); const m = merged.get(k) || { text: l, keys: [] }; m.keys.push(tkey(l, d)); merged.set(k, m); }));
+  const plain = [...merged.values()].sort((a, b) => a.text.localeCompare(b.text));
+  const recount = () => {
+    const o = ticksOf();
+    counter.textContent = shopMode === 'plain' ? plain.filter((m) => m.keys.every((k) => o[k])).length + ' of ' + plain.length + ' ticked' : Object.keys(o).length + ' of ' + valid.size + ' ticked';
+  };
+  const saveTicks = (o) => { (data.checked = data.checked || {})[fam] = { items: o }; save('checked', fam, { items: o }); recount(); };
+  const tickRow = (label, keys, tag) => {
+    const o = ticksOf(); const on = keys.every((k) => o[k]);
+    const li = h('li', { cls: on ? 'done' : '' });
+    li.append(h('label', { cls: 'tickrow' },
+      h('input', { type: 'checkbox', checked: on, 'aria-label': label, onchange: (e) => { const cur2 = ticksOf(); keys.forEach((k) => { if (e.target.checked) cur2[k] = 1; else delete cur2[k]; }); li.classList.toggle('done', e.target.checked); saveTicks(cur2); } }),
+      h('span', { cls: 'tl', text: label }), tag ? h('span', { cls: 'tag', text: tag }) : null));
+    return li;
+  };
+  const clearBtn = valid.size ? h('button', { type: 'button', cls: 'small ghost', style: 'align-self:flex-start', text: 'Clear all ticks', onclick: () => { saveTicks({}); render(); } }) : null;
+
+  if (shopMode === 'plain') {
+    v.append(h('div', { cls: 'card' }, h('div', { cls: 'row between' }, h('h2', { text: t('all') }), counter),
+      plain.length ? h('ul', { cls: 'tick' }, plain.map((m) => tickRow(m.text, m.keys, null))) : h('p', { cls: 'muted', text: t('nothing') }), clearBtn));
+  } else {
+    v.append(h('div', { cls: 'row between' }, h('span', { cls: 'muted', style: 'font-size:.85rem', text: 'What each day needs' }), counter));
+    byDay.forEach(([d, ls]) => {
+      const p = dayOf(d); const menu = SLOTS.filter((sl) => p[sl]).map((sl) => t(sl) + ': ' + p[sl]);
+      v.append(h('div', { cls: 'card ' + fam.toLowerCase() }, h('h2', { text: dayLabel(d) }),
+        menu.length ? h('p', { cls: 'muted', style: 'font-size:.85rem', text: menu.join(' \u00b7 ') }) : null,
+        ls.length ? h('ul', { cls: 'tick' }, ls.map((l) => tickRow(l, [tkey(l, d)], null))) : h('p', { cls: 'muted', text: t('nothing') })));
+    });
+    v.append(clearBtn);
+  }
+  recount();
+  const text = () => (shopMode === 'plain'
+    ? FAM[fam] + ' shopping\n' + plain.map((m) => '- ' + m.text).join('\n')
+    : FAM[fam] + ' shopping, by day\n' + byDay.filter(([, ls]) => ls.length).map(([d, ls]) => dayLabel(d) + '\n' + ls.map((l) => '- ' + l).join('\n')).join('\n\n'));
   const b = h('button', { type: 'button', cls: 'big', text: t('copy') });
   b.addEventListener('click', () => { const ok = () => { b.textContent = t('copied'); setTimeout(() => { b.textContent = t('copy'); }, 1800); }; try { navigator.clipboard.writeText(text()).then(ok, () => toast(t('saveFail'), true)); } catch (e) { toast(t('saveFail'), true); } });
   v.append(b);
@@ -379,12 +421,12 @@ function render() {
 async function refresh(first) {
   try {
     const d = await apiLoad(); const json = JSON.stringify(d);
-    if (first || (json !== lastJson && !pending && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))) { data = Object.assign({ settings: {}, plan: {}, memory: {} }, d); lastJson = json; status = 'ok'; render(); }
+    if (first || (json !== lastJson && !pending && !(document.activeElement && document.activeElement.type !== 'checkbox' && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))) { data = Object.assign({ settings: {}, plan: {}, memory: {}, checked: {} }, d); lastJson = json; status = 'ok'; render(); }
     else if (status !== 'ok') { status = 'ok'; render(); }
   } catch (e) {
     if (e && e.closed) { status = 'closed'; render(); return; }
     if (e && e.bad) { status = 'bad'; render(); return; }
-    if (first) { status = 'offline'; data = { settings: {}, plan: {}, memory: {} }; render(); }
+    if (first) { status = 'offline'; data = { settings: {}, plan: {}, memory: {}, checked: {} }; render(); }
   }
 }
 render(); refresh(true);
