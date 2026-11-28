@@ -7,7 +7,7 @@
 <title>Family Meals</title>
 <style>
 /* Large, calm and short: the calendar is the home screen, one day opens at a time, and nothing needs scrolling much on a phone.
-   XanHan is ember, Landi&Oums is teal. */
+   Xander&Hanna is ember, Landi&Ouma is teal. */
 :root {
   --bg: #F3F5F6; --surface: #FFFFFF; --ink: #1B2327; --muted: #54636B; --line: #CBD4D8; --soft: #E4EAEC;
   --xh: #B53B12; --lo: #17695A; --bad: #A3261B; --accent: #1B2327; --accent-ink: #FFFFFF;
@@ -35,7 +35,10 @@ button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink
 button.xh[aria-pressed="true"] { background: var(--xh); border-color: var(--xh); color: #fff; }
 button.lo[aria-pressed="true"] { background: var(--lo); border-color: var(--lo); color: #fff; }
 .wk { font-weight: 800; font-size: 1rem; padding: 14px 4px 6px; }
-.rowday { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 10px; align-items: start; text-align: left; width: 100%; min-height: 0; padding: 12px 12px; font-weight: 500; border-radius: 14px; border-left: 8px solid var(--line); }
+.rowday { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 10px; align-items: start; text-align: left; width: 100%; min-height: 0; padding: 12px 76px 12px 12px; font-weight: 500; border-radius: 14px; border-left: 8px solid var(--line); }
+.rdwrap { position: relative; }
+.rd-move { position: absolute; top: 10px; right: 10px; min-height: 40px; }
+.rowday.moving { outline: 3px dashed var(--ink); outline-offset: 2px; }
 .rowday.xh { border-left-color: var(--xh); }
 .rowday.lo { border-left-color: var(--lo); }
 .rowday.mine { box-shadow: 0 0 0 3px var(--ink); }
@@ -95,12 +98,12 @@ li { margin: 3px 0; }
 const API = 'https://2ic-run.vercel.app/api/family-meals';
 const K = new URLSearchParams(location.search).get('k') || '';
 const DEMO = K === 'demo';
-const FAM = { XH: 'XanHan', LO: 'Landi&Oums' };
+const FAM = { XH: 'Xander&Hanna', LO: 'Landi&Ouma' };
 
 const T = {
   en: {
     title: 'Family Meals', iam: 'I am', who: 'Who cooks?', brunch: 'Brunch', lunch: 'Lunch', supper: 'Supper', typeHere: 'Type what we are making',
-    buy: 'Other things to buy', weekBtn: 'Week by week', weekly: 'Week by week', weeklyHint: 'Everything planned, meal by meal. Tap a day to change it.', cooks: 'cooks', add: 'Add', buyFor: 'What to buy for it (optional)', addBuy: '+ What to buy for this', forget: 'Forget a remembered meal', forgetPick: 'Choose a meal', moveTo: 'Move this day to', moveHint: 'If that day is empty the plan moves there. If not, the two days swap.', buyHint: 'Any shop. One thing per line.', more: 'More', swap: 'Swap this day with', swapPick: 'Choose a day',
+    buy: 'Other things to buy', weekBtn: 'Week by week', weekly: 'Week by week', weeklyHint: 'Everything planned, meal by meal. Tap a day to change it.', cooks: 'cooks', add: 'Add', move: 'Move', buyFor: 'What to buy for it (optional)', addBuy: '+ What to buy for this', forget: 'Forget a remembered meal', forgetPick: 'Choose a meal', moveTo: 'Move this day to', moveHint: 'If that day is empty the plan moves there. If not, the two days swap.', buyHint: 'Any shop. One thing per line.', more: 'More', swap: 'Swap this day with', swapPick: 'Choose a day',
     clear: 'Empty this day', clearAgain: 'Tap again to empty', saved: 'Saved ✓', saveFail: 'Could not save. Check your internet and try again.',
     shop: 'Shopping lists', shopFor: 'List for', copy: 'Copy the list', copied: 'Copied', noCook: 'No cooking days chosen yet.', missing: 'days still have no cook',
     badLink: 'This link does not work. Please ask Hannelie for the right one.', closed: 'This plan is closed. Thank you!', loading: 'Loading...', offline: 'Could not reach the plan. We will keep trying.',
@@ -114,7 +117,7 @@ const IDEAS = {
   supper: ['Braai: boerewors', 'Braai: lamb chops', 'Braai: rump steak', 'Braai: chicken wings', 'Potato salad', 'Green salad', 'Garlic bread', 'Pap and tomato sauce', 'Coleslaw']
 };
 
-const lang = 'en'; let me = '', view = 'cal', cur = '', month = '', shopFam = '', status = 'loading', confirmClear = '';
+const lang = 'en'; let moveFrom = ''; let me = '', view = 'cal', cur = '', month = '', shopFam = '', status = 'loading', confirmClear = '';
 try { me = localStorage.getItem('fm-me') || ''; } catch (e) { /* not fatal */ }
 let data = { settings: {}, plan: {}, memory: {} };
 let pending = 0, queue = Promise.resolve(), toastTimer = 0, lastJson = '';
@@ -198,7 +201,7 @@ function topBar(back) {
 }
 const whoRow = () => h('div', { cls: 'row' }, h('span', { cls: 'muted', style: 'font-weight:700', text: t('iam') }), ...['XH', 'LO'].map((k) => h('button', { type: 'button', cls: 'grow ' + k.toLowerCase(), 'aria-pressed': String(me === k), text: FAM[k], onclick: () => { me = me === k ? '' : k; pick('fm-me', me); render(); } })));
 
-function openDay(d) { cur = d; view = 'day'; render(); window.scrollTo(0, 0); }
+function openDay(d) { moveFrom = ''; cur = d; view = 'day'; render(); window.scrollTo(0, 0); }
 
 function viewCal() {
   const v = h('div', { style: 'display:flex;flex-direction:column;gap:12px' });
@@ -278,7 +281,13 @@ function viewDay() {
 /** Week by week, Monday to Sunday: each day shows who cooks and what is planned for brunch, lunch and supper. Tap a day to change it. */
 function viewList() {
   const v = h('div', { style: 'display:flex;flex-direction:column;gap:8px' });
-  v.append(topBar(true), h('h2', { text: t('weekly') }), h('p', { cls: 'muted', style: 'font-size:.8rem', text: t('weeklyHint') }));
+  v.append(topBar(true), h('h2', { text: t('weekly') }));
+  v.append(moveFrom
+    ? h('div', { cls: 'warn row between', style: 'flex-wrap:wrap' }, h('span', { text: 'Moving ' + dayLabel(moveFrom) + '. Tap the day you want it to go to.' }), h('button', { type: 'button', cls: 'small', text: 'Cancel', onclick: () => { moveFrom = ''; render(); } }))
+    : h('div', { cls: 'card', style: 'font-size:.85rem;gap:6px' }, h('div', { style: 'font-weight:800', text: 'How this works' }),
+        h('div', { text: '\u2022 Tap a day to plan it or change it.' }),
+        h('div', { text: '\u2022 To move a day, tap Move, then tap the day it should go to. A day with a plan swaps places with it.' }),
+        h('div', { text: '\u2022 Everything saves by itself.' })));
   const todayISO = iso(new Date()); const list = days(); const weeks = [];
   list.forEach((d) => { const dt = new Date(d + 'T00:00:00'); const mon = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - ((dt.getDay() + 6) % 7)); const k = iso(mon); let w = weeks.find((x) => x.k === k); if (!w) { w = { k, days: [] }; weeks.push(w); } w.days.push(d); });
   weeks.forEach((w) => {
@@ -288,12 +297,13 @@ function viewList() {
     w.days.forEach((d) => {
       const p = dayOf(d); const c = p.cook === 'XH' ? 'xh' : p.cook === 'LO' ? 'lo' : ''; const dt = new Date(d + 'T00:00:00');
       const buy = [].concat(items(p.brunchBuy), items(p.lunchBuy), items(p.supperBuy), lines(p.buy));
-      v.append(h('button', { type: 'button', cls: 'rowday card ' + c + (me && p.cook === me ? ' mine' : ''), 'aria-label': dayLabel(d), onclick: () => openDay(d) },
+      v.append(h('div', { cls: 'rdwrap' }, h('button', { type: 'button', cls: 'rowday card ' + c + (me && p.cook === me ? ' mine' : '') + (moveFrom === d ? ' moving' : ''), 'aria-label': (moveFrom && moveFrom !== d ? 'Move here: ' : '') + dayLabel(d), onclick: () => { if (moveFrom) { const a = moveFrom; moveFrom = ''; if (a !== d) swapDays(a, d); else render(); } else openDay(d); } },
         h('span', { cls: 'rd-d' }, h('small', { text: dt.toLocaleDateString(loc(), { weekday: 'short' }).toUpperCase() }), h('b', { cls: d === todayISO ? 'today' : '', text: String(dt.getDate()) })),
         h('span', { cls: 'rd-m' },
           h('span', { cls: 'rd-who ' + c, text: p.cook ? FAM[p.cook] + ' ' + t('cooks') : t('noCookYet') }),
           SLOTS.map((sl) => h('div', null, h('i', { text: t(sl) }), p[sl] ? p[sl] : h('span', { cls: 'rd-add', text: '+ ' + t('add') }))),
-          buy.length ? h('div', { cls: 'muted' }, h('i', { text: t('buyH') }), buy.join(', ')) : null)));
+          buy.length ? h('div', { cls: 'muted' }, h('i', { text: t('buyH') }), buy.join(', ')) : null)),
+      moveFrom ? null : h('button', { type: 'button', cls: 'small rd-move', text: t('move'), 'aria-label': t('move') + ' ' + dayLabel(d), onclick: () => { moveFrom = d; render(); } })));
     });
   });
   return v;
