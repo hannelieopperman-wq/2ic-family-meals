@@ -622,18 +622,38 @@ function pxPlan(rows) {
   return { best: usePair ? pair : single, single, saving: usePair ? single.cost - pair.cost : 0 };
 }
 
-function pxText(rows, plan) {
-  const lines = [FAM[px.src] ? FAM[px.src] + ' prices' : 'Shopping prices', '(' + (px.where === 'pretoria' ? 'Pretoria' : 'Heidelberg') + ', about the website prices)', ''];
-  const stores = px.view === 'best' ? plan.best.set : [px.store];
-  stores.forEach((s) => {
-    const mine = rows.filter((r) => r.cost[s] != null && (px.view !== 'best' || plan.best.set.every((o) => o === s || r.cost[o] == null || r.cost[s] <= r.cost[o]) && !(plan.best.set.some((o) => o !== s && r.cost[o] != null && r.cost[o] < r.cost[s]))));
-    const total = mine.reduce((t, r) => t + r.cost[s], 0);
-    lines.push(s + '  about ' + randRound(total));
-    mine.forEach((r) => lines.push('- ' + r.it.name + (r.it.amount ? ' ' + r.it.amount : '') + '  ' + rand(r.cost[s])));
-    lines.push('');
+/** Sorts the priced items into what is shown: store prices, meat (Quality Meats, from the price book), estimates from the price book, and items with no price. */
+function pxModel(items) {
+  const rows = items.map((it) => {
+    const bp = it.book ? { price: it.book.price, name: it.book.name, size: '' } : null;
+    return { it, cost: Object.fromEntries(PX_STORES.map((s) => [s, pxCost(it, it.stores && it.stores[s])])), est: pxCost(it, bp) };
   });
-  const none = rows.filter((r) => !stores.some((s) => r.cost[s] != null));
-  if (none.length) lines.push((px.view === 'best' ? 'No price yet: ' : 'Not at ' + px.store + ': ') + none.map((r) => r.it.name).join(', '));
+  const shop = rows.filter((r) => !r.it.meat);
+  const atStore = (r) => PX_STORES.some((s) => r.cost[s] != null);
+  const have = shop.filter(atStore);
+  return {
+    shop, have, plan: have.length ? pxPlan(have) : null,
+    meat: rows.filter((r) => r.it.meat && r.est != null),
+    est: shop.filter((r) => !atStore(r) && r.est != null),
+    none: rows.filter((r) => (r.it.meat ? r.est == null : !atStore(r) && r.est == null)),
+  };
+}
+const pxSum = (rs, f) => rs.reduce((t, r) => t + f(r), 0);
+const pxLabel = (r) => r.it.name + (r.it.amount ? ' · ' + r.it.amount : '');
+/** The rows of one store card: in "best prices" only what is cheapest there, in "one store" everything that store has. */
+function pxStoreRows(m, s) {
+  if (px.view !== 'best') return m.have.filter((r) => r.cost[s] != null);
+  return m.have.filter((r) => r.cost[s] != null && !m.plan.best.set.some((o) => o !== s && r.cost[o] != null && (r.cost[o] < r.cost[s] || (r.cost[o] === r.cost[s] && o < s))));
+}
+
+function pxText(m) {
+  const lines = [FAM[px.src] ? FAM[px.src] + ' prices' : 'Shopping prices', '(' + (px.where === 'pretoria' ? 'Pretoria' : 'Heidelberg') + ', about the website prices)', ''];
+  const stores = !m.plan ? [] : px.view === 'best' ? m.plan.best.set : [px.store];
+  const block = (title, rs, f) => { if (!rs.length) return; lines.push(title + '  about ' + randRound(pxSum(rs, f))); rs.forEach((r) => lines.push('- ' + pxLabel(r) + '  ' + rand(f(r)))); lines.push(''); };
+  stores.forEach((s) => block(s, pxStoreRows(m, s), (r) => r.cost[s]));
+  block('Quality Meats (from our price book)', m.meat, (r) => r.est);
+  block('Estimates from our price book', m.est, (r) => r.est);
+  if (m.none.length) lines.push('No price yet: ' + m.none.map((r) => r.it.name).join(', '));
   return lines.join('\n').trim();
 }
 
@@ -650,7 +670,7 @@ function viewPrices() {
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
     v.append(h('div', { cls: 'card' }, h('h2', { text: 'Prices' }),
-      h('p', { cls: 'muted', style: 'margin:4px 0 10px', text: 'Just for a quick idea of prices before you shop. Your lists above are what you work from.' }),
+      h('p', { cls: 'muted', style: 'margin:4px 0 10px', text: 'Just for a quick idea of prices before you shop. Your normal shopping list is still where you work from.' }),
       input, px.err ? h('p', { cls: 'warn', text: px.err }) : null,
       h('button', { type: 'button', cls: 'big', style: 'margin-top:8px', disabled: px.busy, text: px.busy ? 'Checking…' : 'Open prices', onclick: go })));
     setTimeout(() => input.focus(), 50);
@@ -668,16 +688,20 @@ function viewPrices() {
     const search = async () => {
       const text = q.value.trim(); if (!text) return;
       px.q = text; px.busy = true; px.err = ''; px.hit = null; render();
-      try { const r = await pxCall({ action: 'search', q: text, where: px.where }); px.left = r.remainingToday; if (r.error) px.err = r.error; else px.hit = { q: text, stores: r.stores || {} }; } catch (e) { px.err = e.message; if (e.status === 401 || e.status === 429) px.code = ''; }
+      try { const r = await pxCall({ action: 'search', q: text, where: px.where }); px.left = r.remainingToday; if (r.error) px.err = r.error; else px.hit = { q: text, stores: r.stores || {}, book: r.book || null, meat: !!r.meat }; } catch (e) { px.err = e.message; if (e.status === 401 || e.status === 429) px.code = ''; }
       px.busy = false; render();
     };
     q.addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); });
     v.append(h('div', { cls: 'card' }, place, h('div', { style: 'display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px' }, q, h('button', { type: 'button', cls: 'big', style: 'width:auto;padding:0 16px', disabled: px.busy, text: 'Search', onclick: search }))));
     if (px.hit) {
-      const rowsHit = PX_STORES.map((s) => [s, px.hit.stores[s]]);
+      // shop prices when there are any; meat and anything the shops could not price show the price book (what we usually pay)
+      const rowsHit = px.hit.meat ? [] : PX_STORES.map((s) => [s, px.hit.stores[s]]).filter(([, p]) => p);
+      const bk = px.hit.book;
+      const lines = rowsHit.map(([s, p]) => [s, rand(p.price)]);
+      if (!rowsHit.length && bk) lines.push([px.hit.meat ? 'Quality Meats' : 'Your price book', rand(bk.price)]);
       v.append(h('div', { cls: 'card' }, h('h3', { text: cap(px.hit.q) }),
-        h('ul', { cls: 'tick' }, rowsHit.map(([s, p]) => h('li', { cls: 'pxrow' }, h('span', { cls: 'tl', text: s }), h('span', { cls: 'am', text: p ? rand(p.price) : 'not found' })))),
-        rowsHit.some(([, p]) => p) ? h('p', { cls: 'muted', style: 'font-size:.75rem', text: rowsHit.filter(([, p]) => p).map(([s, p]) => s + ': ' + p.name).join(' · ') }) : null,
+        lines.length ? h('ul', { cls: 'tick' }, lines.map(([s, pr]) => h('li', { cls: 'pxrow' }, h('span', { cls: 'tl', text: s }), h('span', { cls: 'am', text: pr })))) : h('p', { cls: 'muted', text: 'No price found. Try another word.' }),
+        rowsHit.length ? h('p', { cls: 'muted', style: 'font-size:.75rem', text: rowsHit.map(([s, p]) => s + ': ' + p.name).join(' · ') }) : (bk ? h('p', { cls: 'muted', style: 'font-size:.75rem', text: 'Your usual price for ' + bk.name + (bk.store ? ' (' + bk.store + ')' : '') + '. An estimate.' }) : null),
         h('button', { type: 'button', cls: 'small', text: 'Add to my list', onclick: () => { if (!px.picked.some((x) => x.name.toLowerCase() === px.hit.q.toLowerCase())) px.picked.push({ id: 'pick|' + px.hit.q.toLowerCase(), name: px.hit.q, amount: '' }); px.hit = null; px.q = ''; px.data = null; render(); } })));
     }
     if (px.picked.length) v.append(h('div', { cls: 'card' }, h('h3', { text: 'My quick list' }), h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' }, px.picked.map((x) => h('button', { type: 'button', cls: 'small', 'aria-label': 'Remove ' + x.name, text: x.name + ' ×', onclick: () => { px.picked = px.picked.filter((y) => y !== x); px.data = null; render(); } })))));
@@ -688,64 +712,73 @@ function viewPrices() {
   }
 
   if (px.err) v.append(h('p', { cls: 'warn', text: px.err }));
-  const priced = px.data ? px.data.items.filter((x) => x.stores).length : 0;
   const run = async () => {
     px.busy = true; px.err = ''; px.note = ''; px.prog = ''; render();
     const list = items.map((x) => ({ id: x.id, name: x.name, amount: x.amount }));
     const key = px.src + '|' + px.where;
+    const tried = (px.tried || []).slice();
     try {
-      // the page keeps asking for the next few items until all have a price (or today's free checks run out)
-      for (let round = 0; round < 8; round++) {
-        const r = await pxCall({ action: 'price', where: px.where, fill: true, items: list });
+      // the page keeps asking for the next few items until every one has been looked at (or today's free checks run out)
+      for (let round = 0; round < 10; round++) {
+        const r = await pxCall({ action: 'price', where: px.where, fill: true, items: list, skip: tried });
         if (px.src + '|' + px.where !== key || !px.code) { px.busy = false; return; } // they left or changed list meanwhile
+        tried.push(...(r.tried || [])); px.tried = tried.slice();
         px.data = r; px.left = r.remainingToday;
-        const missing = r.items.filter((x) => !x.stores).length;
-        px.note = missing ? missing + ' of ' + r.items.length + ' items have no price yet. ' + (r.remainingToday > 0 ? 'Tap the button again to check more.' : 'The free checks for today are used up; the rest will fill in tomorrow.') : '';
-        if (!missing || !r.liveDone || r.remainingToday <= 0) break;
-        px.prog = 'Got ' + (r.items.length - missing) + ' of ' + r.items.length + ' prices… still looking';
+        const left = r.items.filter((x) => !x.meat && !x.stores && !tried.includes(x.id)).length;
+        if (left > 0 && r.remainingToday <= 0) px.note = 'Today’s free price checks are used up, so the rest show an estimate from your price book.';
+        if (!(r.tried || []).length || r.remainingToday <= 0 || !left) break;
+        px.prog = 'Checking the shops… ' + tried.length + ' of ' + (tried.length + left) + ' done';
         render();
       }
     } catch (e) { px.err = e.message; if (e.status === 401 || e.status === 429) px.code = ''; }
     px.busy = false; px.prog = ''; render();
   };
-  const gaps = px.data ? px.data.items.some((x) => !x.stores) : true;
-  if (items.length && (gaps || px.busy)) v.append(h('button', { type: 'button', cls: 'big', disabled: px.busy, text: px.busy ? (px.prog || 'Looking up prices… this can take a minute') : (px.data ? 'Check more prices' : 'Show prices'), onclick: run }));
+  const untried = px.data ? px.data.items.filter((x) => !x.meat && !x.stores && !(px.tried || []).includes(x.id)).length : 1;
+  if (items.length && (px.busy || !px.data || (untried > 0 && px.left > 0))) v.append(h('button', { type: 'button', cls: 'big', disabled: px.busy, text: px.busy ? (px.prog || 'Looking up prices… this can take a minute') : (px.data ? 'Check more prices' : 'Show prices'), onclick: run }));
+  if (items.length > 15 && !px.data && !px.busy) v.append(h('p', { cls: 'muted', style: 'font-size:.8rem;margin:0', text: 'Meat is priced from your price book at Quality Meats. A few new shop prices are looked up each day to keep the free allowance going; anything not checked yet shows an estimate from your price book.' }));
   if (!px.data) return v;
 
-  // 3. the answer: best prices (a list per store) or one store only
-  const rows = px.data.items.map((it) => ({ it, cost: Object.fromEntries(PX_STORES.map((s) => [s, pxCost(it, it.stores && it.stores[s])])) }));
-  if (!priced) { v.append(h('p', { cls: 'warn', text: 'No prices found yet.' })); return v; }
-  const plan = pxPlan(rows);
+  // 3. the answer: best prices (a list per store) or one store only, then meat and estimates from the price book
+  const m = pxModel(px.data.items);
+  if (!m.plan && !m.meat.length && !m.est.length) { v.append(h('p', { cls: 'warn', text: 'No prices found yet.' })); return v; }
   v.append(h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px' }, [['best', 'Best prices'], ['store', 'One store']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(px.view === k), text: l, onclick: () => { px.view = k; render(); } }))));
   if (px.view === 'store') v.append(h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px' }, PX_STORES.map((s) => h('button', { type: 'button', cls: 'small', 'aria-pressed': String(px.store === s), style: 'padding:0 4px;font-size:.8rem', text: s, onclick: () => { px.store = s; render(); } }))));
 
-  const stores = px.view === 'best' ? plan.best.set : [px.store];
-  const chosen = (r, s) => px.view !== 'best' ? r.cost[s] != null : (r.cost[s] != null && !plan.best.set.some((o) => o !== s && r.cost[o] != null && (r.cost[o] < r.cost[s] || (r.cost[o] === r.cost[s] && o < s))));
+  const stores = !m.plan ? [] : px.view === 'best' ? m.plan.best.set : [px.store];
+  const meatTotal = pxSum(m.meat, (r) => r.est), estTotal = pxSum(m.est, (r) => r.est);
   if (px.view === 'best') {
+    const shopTotal = m.plan ? m.plan.best.cost : 0;
+    const parts = [];
+    if (m.plan) parts.push(m.plan.best.set.length === 2 ? m.plan.best.set.join(' + ') + ' ' + randRound(shopTotal) + ' (just ' + m.plan.single.set[0] + ' would be ' + randRound(m.plan.single.cost) + ')' : 'All shop items at ' + m.plan.best.set[0] + ' ' + randRound(shopTotal));
+    if (m.meat.length) parts.push('Quality Meats ' + randRound(meatTotal));
+    if (m.est.length) parts.push('estimates ' + randRound(estTotal));
     v.append(h('div', { style: 'background:var(--warn-soft);border-radius:12px;padding:10px 12px' },
       h('div', { style: 'font-size:.75rem;color:var(--warn)', text: 'Cheapest way to shop' }),
-      h('div', { style: 'font-size:1.4rem;font-weight:800;color:var(--warn)', text: randRound(plan.best.cost) }),
-      h('div', { style: 'font-size:.8rem;color:var(--warn)', text: plan.best.set.length === 2 ? plan.best.set.join(' + ') + '. Using just ' + plan.single.set[0] + ' would be ' + randRound(plan.single.cost) + '.' : 'All at ' + plan.best.set[0] + '. Splitting between two stores would not save much.' })));
+      h('div', { style: 'font-size:1.4rem;font-weight:800;color:var(--warn)', text: randRound(shopTotal + meatTotal + estTotal) }),
+      h('div', { style: 'font-size:.8rem;color:var(--warn)', text: parts.join(' · ') })));
   }
-  stores.forEach((s) => {
-    const mine = rows.filter((r) => chosen(r, s));
-    const total = mine.reduce((t, r) => t + r.cost[s], 0);
-    v.append(h('div', { cls: 'card' }, h('div', { cls: 'row between' }, h('h3', { text: s }), h('span', { style: 'font-weight:800', text: 'about ' + randRound(total) + ' · ' + mine.length + ' items' })),
-      mine.length ? h('ul', { cls: 'tick' }, mine.map((r) => h('li', { cls: 'pxrow' }, h('span', { cls: 'tl', text: r.it.name + (r.it.amount ? ' · ' + r.it.amount : '') }), h('span', { cls: 'am', text: rand(r.cost[s]) })))) : h('p', { cls: 'muted', text: 'Nothing found here.' })));
-  });
-  const none = rows.filter((r) => !stores.some((s) => r.cost[s] != null));
-  if (none.length) v.append(h('div', { cls: 'card' }, h('h3', { text: px.view === 'best' ? 'No price yet' : 'Not at ' + px.store }),
-    h('ul', { cls: 'tick' }, none.map((r) => { const o = PX_STORES.filter((s) => r.cost[s] != null).sort((a, b) => r.cost[a] - r.cost[b])[0]; return h('li', { cls: 'pxrow' }, h('span', { cls: 'tl', text: r.it.name }), h('span', { cls: 'am', text: o ? o + ' ' + rand(r.cost[o]) : '' })); }))));
+  const card = (title, rs, f, hint) => v.append(h('div', { cls: 'card' }, h('div', { cls: 'row between' }, h('h3', { text: title }), h('span', { style: 'font-weight:800', text: 'about ' + randRound(pxSum(rs, f)) + ' · ' + rs.length + ' items' })),
+    h('ul', { cls: 'tick' }, rs.map((r) => h('li', { cls: 'pxrow' }, h('span', { cls: 'tl', text: pxLabel(r) }), h('span', { cls: 'am', text: rand(f(r)) })))),
+    hint ? h('p', { cls: 'muted', style: 'font-size:.75rem;margin:6px 0 0', text: hint }) : null));
+  stores.forEach((s) => { const rs = pxStoreRows(m, s); if (rs.length) card(s, rs, (r) => r.cost[s]); else v.append(h('div', { cls: 'card' }, h('h3', { text: s }), h('p', { cls: 'muted', text: 'Nothing found here.' }))); });
+  if (m.meat.length) card('Quality Meats', m.meat, (r) => r.est, 'We buy all our meat there. These are what you usually pay, from your price book.');
+  if (m.est.length) card('Estimate from your price book', m.est, (r) => r.est, 'No shop price today, so this is what you usually paid.');
+  // items the chosen store does not have: what the other stores charge
+  const notHere = px.view === 'store' ? m.have.filter((r) => r.cost[px.store] == null) : [];
+  if (notHere.length) v.append(h('div', { cls: 'card' }, h('h3', { text: 'Not at ' + px.store }),
+    h('ul', { cls: 'tick' }, notHere.map((r) => { const o = PX_STORES.filter((s) => r.cost[s] != null).sort((a, b) => r.cost[a] - r.cost[b])[0]; return h('li', { cls: 'pxrow' }, h('span', { cls: 'tl', text: r.it.name }), h('span', { cls: 'am', text: o + ' ' + rand(r.cost[o]) })); }))));
+  if (m.none.length) v.append(h('div', { cls: 'card' }, h('h3', { text: 'No price yet' }),
+    h('ul', { cls: 'tick' }, m.none.map((r) => h('li', { cls: 'pxrow' }, h('span', { cls: 'tl', text: r.it.name }), h('span', { cls: 'am', text: r.it.meat ? 'not in your price book' : '' }))))));
   if (px.note) v.append(h('p', { cls: 'muted', style: 'font-size:.8rem', text: px.note }));
-  v.append(h('p', { cls: 'muted', style: 'font-size:.75rem', text: 'Cheapest match from the shops’ websites. Totals are only an idea: pack sizes can differ from what you need.' }));
+  v.append(h('p', { cls: 'muted', style: 'font-size:.75rem', text: 'Shop prices are the cheapest match from the shops’ websites. Totals are only an idea: pack sizes can differ from what you need.' }));
 
   // 4. copy to WhatsApp, then everything is cleared
   const b = h('button', { type: 'button', cls: 'big', text: 'Copy for WhatsApp' });
   b.addEventListener('click', () => {
     const done = () => { pxReset(); render(); toast('Copied. The prices have been cleared.'); window.scrollTo(0, 0); };
-    try { navigator.clipboard.writeText(pxText(rows, plan)).then(done, () => toast(t('saveFail'), true)); } catch (e) { toast(t('saveFail'), true); }
+    try { navigator.clipboard.writeText(pxText(m)).then(done, () => toast(t('saveFail'), true)); } catch (e) { toast(t('saveFail'), true); }
   });
-  v.append(b, h('button', { type: 'button', cls: 'small ghost', style: 'align-self:flex-start', text: 'Start again', onclick: () => { pxReset(); render(); } }));
+  v.append(b, h('button', { type: 'button', cls: 'small', style: 'align-self:flex-start;background:transparent;box-shadow:none', text: 'Start again', onclick: () => { pxReset(); render(); } }));
   return v;
 }
 
