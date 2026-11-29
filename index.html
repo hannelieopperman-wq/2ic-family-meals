@@ -120,7 +120,9 @@ li { margin: 3px 0; }
 .tick li.done .tl { text-decoration: line-through; color: var(--muted); }
 .pxrow { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; font-weight: 600; font-size: .95rem; }
 .pxrow .tl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pxrow { flex-wrap: wrap; }
 .pxrow .am { margin-left: auto; color: var(--muted); white-space: nowrap; padding-left: 8px; }
+.pxrow .pn { flex-basis: 100%; font-size: .74rem; font-weight: 500; color: var(--muted); margin-top: -3px; overflow-wrap: anywhere; }
 .strow { display: grid; grid-template-columns: minmax(0, 1fr) 56px 42px 42px 44px 30px; gap: 4px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); }
 .strow:first-child { border-top: 0; }
 .strow .sname { font-weight: 700; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -640,6 +642,9 @@ function pxModel(items) {
 }
 const pxSum = (rs, f) => rs.reduce((t, r) => t + f(r), 0);
 const pxLabel = (r) => r.it.name + (r.it.amount ? ' · ' + r.it.amount : '');
+/** The product behind a price: the shop's own product name, or what the price book says is usually bought. */
+const pxShopProduct = (s) => (r) => { const p = r.it.stores && r.it.stores[s]; return p ? p.name : ''; };
+const pxBookProduct = (r) => (r.it.book ? r.it.book.name + (r.it.book.store ? ' · ' + r.it.book.store : '') : '');
 /** The rows of one store card: in "best prices" only what is cheapest there, in "one store" everything that store has. */
 function pxStoreRows(m, s) {
   if (px.view !== 'best') return m.have.filter((r) => r.cost[s] != null);
@@ -649,10 +654,10 @@ function pxStoreRows(m, s) {
 function pxText(m) {
   const lines = [FAM[px.src] ? FAM[px.src] + ' prices' : 'Shopping prices', '(' + (px.where === 'pretoria' ? 'Pretoria' : 'Heidelberg') + ', about the website prices)', ''];
   const stores = !m.plan ? [] : px.view === 'best' ? m.plan.best.set : [px.store];
-  const block = (title, rs, f) => { if (!rs.length) return; lines.push(title + '  about ' + randRound(pxSum(rs, f))); rs.forEach((r) => lines.push('- ' + pxLabel(r) + '  ' + rand(f(r)))); lines.push(''); };
-  stores.forEach((s) => block(s, pxStoreRows(m, s), (r) => r.cost[s]));
-  block('Quality Meats (from our price book)', m.meat, (r) => r.est);
-  block('Estimates from our price book', m.est, (r) => r.est);
+  const block = (title, rs, f, g) => { if (!rs.length) return; lines.push(title + '  about ' + randRound(pxSum(rs, f))); rs.forEach((r) => lines.push('- ' + pxLabel(r) + '  ' + rand(f(r)) + (g && g(r) ? '  (' + g(r) + ')' : ''))); lines.push(''); };
+  stores.forEach((s) => block(s, pxStoreRows(m, s), (r) => r.cost[s], pxShopProduct(s)));
+  block('Quality Meats (from our price book)', m.meat, (r) => r.est, pxBookProduct);
+  block('Estimates from our price book', m.est, (r) => r.est, pxBookProduct);
   if (m.none.length) lines.push('No price yet: ' + m.none.map((r) => r.it.name).join(', '));
   return lines.join('\n').trim();
 }
@@ -757,12 +762,12 @@ function viewPrices() {
       h('div', { style: 'font-size:1.4rem;font-weight:800;color:var(--warn)', text: randRound(shopTotal + meatTotal + estTotal) }),
       h('div', { style: 'font-size:.8rem;color:var(--warn)', text: parts.join(' · ') })));
   }
-  const card = (title, rs, f, hint) => v.append(h('div', { cls: 'card' }, h('div', { cls: 'row between' }, h('h3', { text: title }), h('span', { style: 'font-weight:800', text: 'about ' + randRound(pxSum(rs, f)) + ' · ' + rs.length + ' items' })),
-    h('ul', { cls: 'tick' }, rs.map((r) => h('li', { cls: 'pxrow' }, h('span', { cls: 'tl', text: pxLabel(r) }), h('span', { cls: 'am', text: rand(f(r)) })))),
+  const card = (title, rs, f, hint, g) => v.append(h('div', { cls: 'card' }, h('div', { cls: 'row between' }, h('h3', { text: title }), h('span', { style: 'font-weight:800', text: 'about ' + randRound(pxSum(rs, f)) + ' · ' + rs.length + ' items' })),
+    h('ul', { cls: 'tick' }, rs.map((r) => h('li', { cls: 'pxrow' }, h('span', { cls: 'tl', text: pxLabel(r) }), h('span', { cls: 'am', text: rand(f(r)) }), g && g(r) ? h('span', { cls: 'pn', text: g(r) }) : null))),
     hint ? h('p', { cls: 'muted', style: 'font-size:.75rem;margin:6px 0 0', text: hint }) : null));
-  stores.forEach((s) => { const rs = pxStoreRows(m, s); if (rs.length) card(s, rs, (r) => r.cost[s]); else v.append(h('div', { cls: 'card' }, h('h3', { text: s }), h('p', { cls: 'muted', text: 'Nothing found here.' }))); });
-  if (m.meat.length) card('Quality Meats', m.meat, (r) => r.est, 'We buy all our meat there. These are what you usually pay, from your price book.');
-  if (m.est.length) card('Estimate from your price book', m.est, (r) => r.est, 'No shop price today, so this is what you usually paid.');
+  stores.forEach((s) => { const rs = pxStoreRows(m, s); if (rs.length) card(s, rs, (r) => r.cost[s], '', pxShopProduct(s)); else v.append(h('div', { cls: 'card' }, h('h3', { text: s }), h('p', { cls: 'muted', text: 'Nothing found here.' }))); });
+  if (m.meat.length) card('Quality Meats', m.meat, (r) => r.est, 'We buy all our meat there. These are what you usually pay, from your price book.', pxBookProduct);
+  if (m.est.length) card('Estimate from your price book', m.est, (r) => r.est, 'No shop price today, so this is what you usually paid.', pxBookProduct);
   // items the chosen store does not have: what the other stores charge
   const notHere = px.view === 'store' ? m.have.filter((r) => r.cost[px.store] == null) : [];
   if (notHere.length) v.append(h('div', { cls: 'card' }, h('h3', { text: 'Not at ' + px.store }),
