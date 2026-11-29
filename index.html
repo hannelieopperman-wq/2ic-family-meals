@@ -387,7 +387,7 @@ function startDrag(e, d, sl) {
   window.addEventListener('pointermove', mv); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
 }
 
-const openIng = {};
+const openIng = {}; let openHow = false;
 /** A small link under a day in the week view: show or hide that day's ingredients. */
 function ingToggle(d, buy) {
   const open = !!openIng[d];
@@ -402,11 +402,14 @@ function viewList() {
   v.append(h('div', { cls: 'row between', style: 'position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0' }, h('button', { type: 'button', cls: 'small', text: '‹ ' + t('back'), onclick: () => { view = 'cal'; render(); window.scrollTo(0, 0); } }), h('button', { type: 'button', cls: 'small', style: 'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)', text: 'View shopping list', onclick: () => { view = 'shop'; render(); window.scrollTo(0, 0); } })), h('h2', { text: t('weekly') }));
   v.append(moveFrom
     ? h('div', { cls: 'warn row between', style: 'flex-wrap:wrap' }, h('span', { text: 'Moving ' + dayLabel(moveFrom) + '. Tap the day you want it to go to.' }), h('button', { type: 'button', cls: 'small', text: 'Cancel', onclick: () => { moveFrom = ''; render(); } }))
-    : h('details', { cls: 'howto card', style: 'padding:4px 12px' }, h('summary', { text: 'How this works' }), h('ul', null,
-        h('li', { text: 'Tap a day to plan it or change it.' }),
-        h('li', { text: 'To move a day, tap Move, then tap the day it should go to. A day with a plan swaps places with it.' }),
-        h('li', { text: 'To move a meal, hold its grip (the dots at the right of the meal) and drag it onto another meal, on any day. The two swap.' }),
-        h('li', { text: 'Everything saves by itself.' }))));
+    : h('div', { cls: 'howto card', style: 'padding:8px 14px;gap:2px' },
+        h('div', { cls: 'row between' }, h('span', { style: 'font-weight:800', text: 'How this works' }),
+          h('button', { type: 'button', cls: 'linkbtn', 'aria-expanded': String(openHow), text: openHow ? 'Hide the steps' : 'Show the steps', onclick: () => { openHow = !openHow; render(); } })),
+        openHow ? h('ul', null,
+          h('li', { text: 'Tap a day to plan it or change it.' }),
+          h('li', { text: 'To move a day, tap Move, then tap the day it should go to. A day with a plan swaps places with it.' }),
+          h('li', { text: 'To move a meal, hold its grip (the dots at the right of the meal) and drag it onto another meal, on any day. The two swap.' }),
+          h('li', { text: 'Everything saves by itself.' })) : null));
   const todayISO = iso(new Date()); const list = days(); const weeks = [];
   const oneGroup = list.length <= 10; /* a short holiday is shown as one block, not split at Mondays */
   list.forEach((d) => { const dt = new Date(d + 'T00:00:00'); const mon = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - ((dt.getDay() + 6) % 7)); const k = oneGroup ? 'all' : iso(mon); let w = weeks.find((x) => x.k === k); if (!w) { w = { k, days: [] }; weeks.push(w); } w.days.push(d); });
