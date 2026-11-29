@@ -297,6 +297,11 @@ function viewCal() {
   v.append(h('div', { cls: 'legend' },
     h('span', null, h('span', { cls: 'sw', style: 'background:var(--xh)' }), FAM.XH), h('span', null, h('span', { cls: 'sw', style: 'background:var(--lo)' }), FAM.LO), h('span', null, h('span', { cls: 'sw', style: 'background:var(--both)' }), FAM.BOTH), h('span', null, h('span', { cls: 'sw' }), t('noCookYet'))));
   v.append(h('p', { cls: 'muted', style: 'font-size:.8rem', text: cooked + ' / ' + list.length + ' ' + t('haveCook') + '. ' + t('calHint') }));
+  // notes for everyone: stops, who buys what, ideas. Anyone can change them; they save when the box is left.
+  const notesBox = h('textarea', { rows: '9', 'aria-label': 'Notes', placeholder: 'Notes for everyone: stops, who buys what, ideas…', style: 'min-height:140px' });
+  notesBox.value = settings().notes || '';
+  notesBox.addEventListener('change', () => setDates({ notes: notesBox.value }));
+  v.append(h('div', { cls: 'card' }, h('h3', { text: 'Notes' }), notesBox, h('p', { cls: 'muted', style: 'font-size:.75rem;margin:6px 0 0', text: 'Anyone can add or change a note. It saves when you tap outside the box.' })));
   // the shopping button stays at the bottom of the screen so it is always in reach
   v.append(h('div', { cls: 'dock' }, h('div', { cls: 'two', style: 'max-width:560px;margin:0 auto' }, h('button', { type: 'button', cls: 'big', text: t('weekBtn'), onclick: () => { view = 'list'; render(); window.scrollTo(0, 0); } }), h('button', { type: 'button', cls: 'big', text: t('shop'), onclick: () => { view = 'shop'; render(); window.scrollTo(0, 0); } }))));
   const s = settings();
