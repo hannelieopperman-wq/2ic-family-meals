@@ -118,6 +118,9 @@ li { margin: 3px 0; }
 .tickrow .tl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tickrow .am { margin-left: auto; color: var(--muted); font-weight: 600; white-space: nowrap; padding-left: 8px; }
 .tick li.done .tl { text-decoration: line-through; color: var(--muted); }
+.pxrow { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; font-weight: 600; font-size: .95rem; }
+.pxrow .tl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pxrow .am { margin-left: auto; color: var(--muted); white-space: nowrap; padding-left: 8px; }
 .strow { display: grid; grid-template-columns: minmax(0, 1fr) 56px 42px 42px 44px 30px; gap: 4px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); }
 .strow:first-child { border-top: 0; }
 .strow .sname { font-weight: 700; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -558,14 +561,203 @@ function viewStaples() {
   return v;
 }
 
+/* ---------- Prices: a temporary price check, only for the people who want one before they shop ----------
+ * Nothing here is saved. The list is cleared when it is copied to WhatsApp, when the Prices tab or the Shopping section is left,
+ * and when the page has been hidden for a few minutes. The family code is asked for each time. The prices come from the grocery app. */
+const PRICE_API = 'https://nudyipnyrwbbezdthuhv.supabase.co/functions/v1/meal-prices';
+const PX_STORES = ['Checkers', 'Pick n Pay', 'Woolworths'];
+const pxFresh = () => ({ code: '', src: 'XH', where: 'heidelberg', picked: [], q: '', hit: null, data: null, view: 'best', store: 'Woolworths', busy: false, err: '', note: '', left: null });
+let px = pxFresh();
+let pxHiddenAt = 0;
+function pxReset() { px = pxFresh(); }
+async function pxCall(body) {
+  const r = await fetch(PRICE_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ code: px.code }, body)) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || 'Something went wrong. Try again in a moment.'); e.status = r.status; throw e; }
+  return j;
+}
+const rand = (n) => 'R' + (Math.round(n * 100) / 100).toFixed(2).replace(/\.00$/, '');
+const randRound = (n) => 'R' + Math.round(n).toLocaleString('en-ZA');
+
+/** The shopping list of one family as plain items (name, amount), worked out the same way as the Shopping list tab. */
+function shopListFor(fam) {
+  const cookDays = days().filter((d) => dayOf(d).cook === fam || dayOf(d).cook === 'BOTH');
+  const buy = new Map();
+  cookDays.forEach((d) => dayOf(d).ings.filter((x) => x.n).forEach((x) => {
+    if (isStaple(x.n)) return;
+    const half = dayOf(d).cook === 'BOTH' ? 0.5 : 1;
+    const c = canon(x.n); const a = parseAmount(x.q); const base = a.num != null && BASE[a.unit] ? BASE[a.unit] : null; const unit = base ? base[0] : (a.unit || (a.num != null ? DEFUNIT[c.en] || '' : ''));
+    const k = c.key + '|' + unit;
+    const m = buy.get(k) || { c, unit, num: 0, hasNum: false };
+    if (a.num != null) { m.num += (base ? a.num * base[1] : a.num) * half; m.hasNum = true; }
+    buy.set(k, m);
+  }));
+  const items = [...buy.values()].map((m) => ({ id: m.c.key + '|' + m.unit, name: m.c.en, amount: m.hasNum ? fmtTotal(m.num, m.unit) : '' })).sort((a, b) => a.name.localeCompare(b.name));
+  stapleList().filter((s) => s.who === fam || s.who === 'BOTH').forEach((s) => items.push({ id: 'staple|' + s.id, name: s.name, amount: s.qty || '' }));
+  return items;
+}
+
+/** What one line costs at a store: a plain count of packs (2 loaves), or per item when it is a pack of many (36 eggs from an 18 pack). */
+function pxCost(item, pick) {
+  if (!pick) return null;
+  const m = String(item.amount || '').trim().match(/^(\d+)(?:\s*\(.*\))?$/);
+  const n = m ? parseInt(m[1], 10) : 1;
+  const pk = String(pick.size || '').match(/(\d+)\s*(?:pack|pk)/i);
+  if (n > 10 && pk) return pick.price / parseInt(pk[1], 10) * n;
+  // priced "per KG": work out the amount that is wanted (500 g of mince is half the per-kg price)
+  const w = String(item.amount || '').toLowerCase().match(/(\d+(?:[.,]\d+)?)\s*(kg|g)\b/);
+  if (w && /per\s*kg|\/\s*kg/i.test(pick.name + ' ' + (pick.size || ''))) return pick.price * (parseFloat(w[1].replace(',', '.')) * (w[2] === 'kg' ? 1 : 0.001));
+  return pick.price * (n <= 10 ? Math.max(1, n) : 1);
+}
+
+/** The cheapest way: the best single store, or the best two stores when that saves at least R30. Items nobody has a price for are listed apart. */
+function pxPlan(rows) {
+  const sets = [['Checkers'], ['Pick n Pay'], ['Woolworths'], ['Checkers', 'Pick n Pay'], ['Checkers', 'Woolworths'], ['Pick n Pay', 'Woolworths']];
+  const score = (set) => { let cost = 0; let got = 0; rows.forEach((r) => { const c = set.map((s) => r.cost[s]).filter((x) => x != null); if (c.length) { cost += Math.min.apply(null, c); got++; } }); return { set, cost, got }; };
+  const all = sets.map(score);
+  const order = (a, b) => b.got - a.got || a.cost - b.cost;
+  const single = all.filter((x) => x.set.length === 1).sort(order)[0];
+  const pair = all.filter((x) => x.set.length === 2).sort(order)[0];
+  const usePair = pair && pair.got >= single.got && pair.cost <= single.cost - 30;
+  return { best: usePair ? pair : single, single, saving: usePair ? single.cost - pair.cost : 0 };
+}
+
+function pxText(rows, plan) {
+  const lines = [FAM[px.src] ? FAM[px.src] + ' prices' : 'Shopping prices', '(' + (px.where === 'pretoria' ? 'Pretoria' : 'Heidelberg') + ', about the website prices)', ''];
+  const stores = px.view === 'best' ? plan.best.set : [px.store];
+  stores.forEach((s) => {
+    const mine = rows.filter((r) => r.cost[s] != null && (px.view !== 'best' || plan.best.set.every((o) => o === s || r.cost[o] == null || r.cost[s] <= r.cost[o]) && !(plan.best.set.some((o) => o !== s && r.cost[o] != null && r.cost[o] < r.cost[s]))));
+    const total = mine.reduce((t, r) => t + r.cost[s], 0);
+    lines.push(s + '  about ' + randRound(total));
+    mine.forEach((r) => lines.push('- ' + r.it.name + (r.it.amount ? ' ' + r.it.amount : '') + '  ' + rand(r.cost[s])));
+    lines.push('');
+  });
+  const none = rows.filter((r) => !stores.some((s) => r.cost[s] != null));
+  if (none.length) lines.push((px.view === 'best' ? 'No price yet: ' : 'Not at ' + px.store + ': ') + none.map((r) => r.it.name).join(', '));
+  return lines.join('\n').trim();
+}
+
+function viewPrices() {
+  const v = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
+  // 1. the family code, each time
+  if (!px.code) {
+    const input = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'off', maxlength: '8', placeholder: 'Family code', 'aria-label': 'Family code', style: 'font-size:1.1rem;text-align:center;letter-spacing:.3em' });
+    const go = async () => {
+      const code = input.value.trim(); if (!code) return;
+      px.err = ''; px.busy = true; render();
+      try { const r = await pxCall({ action: 'check', code }); px.code = code; px.left = r.remainingToday; } catch (e) { px.code = ''; px.err = e.message; }
+      px.busy = false; render();
+    };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    v.append(h('div', { cls: 'card' }, h('h2', { text: 'Prices' }),
+      h('p', { cls: 'muted', style: 'margin:4px 0 10px', text: 'Just for a quick idea of prices before you shop. Your lists above are what you work from.' }),
+      input, px.err ? h('p', { cls: 'warn', text: px.err }) : null,
+      h('button', { type: 'button', cls: 'big', style: 'margin-top:8px', disabled: px.busy, text: px.busy ? 'Checking…' : 'Open prices', onclick: go })));
+    setTimeout(() => input.focus(), 50);
+    return v;
+  }
+
+  // 2. what to price: one of the two family lists, or a few items picked by hand
+  const srcRow = h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px' }, [['XH', 'Xander&Hanna'], ['LO', 'Landi&Ouma'], ['PICK', 'Pick items']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(px.src === k), style: 'padding:0 4px;font-size:.85rem', text: l, onclick: () => { px.src = k; px.where = k === 'LO' ? 'pretoria' : k === 'XH' ? 'heidelberg' : px.where; px.data = null; px.hit = null; px.err = ''; render(); } })));
+  v.append(srcRow);
+
+  let items = [];
+  if (px.src === 'PICK') {
+    const place = h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:6px' }, [['heidelberg', 'Heidelberg'], ['pretoria', 'Pretoria']].map(([k, l]) => h('button', { type: 'button', cls: 'small', 'aria-pressed': String(px.where === k), text: l, onclick: () => { px.where = k; px.data = null; px.hit = null; render(); } })));
+    const q = h('input', { type: 'text', placeholder: 'Search an item, e.g. peanut butter', 'aria-label': 'Search an item', value: px.q, autocomplete: 'off', style: 'min-width:0' });
+    const search = async () => {
+      const text = q.value.trim(); if (!text) return;
+      px.q = text; px.busy = true; px.err = ''; px.hit = null; render();
+      try { const r = await pxCall({ action: 'search', q: text, where: px.where }); px.left = r.remainingToday; if (r.error) px.err = r.error; else px.hit = { q: text, stores: r.stores || {} }; } catch (e) { px.err = e.message; if (e.status === 401 || e.status === 429) px.code = ''; }
+      px.busy = false; render();
+    };
+    q.addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); });
+    v.append(h('div', { cls: 'card' }, place, h('div', { style: 'display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px' }, q, h('button', { type: 'button', cls: 'big', style: 'width:auto;padding:0 16px', disabled: px.busy, text: 'Search', onclick: search }))));
+    if (px.hit) {
+      const rowsHit = PX_STORES.map((s) => [s, px.hit.stores[s]]);
+      v.append(h('div', { cls: 'card' }, h('h3', { text: cap(px.hit.q) }),
+        h('ul', { cls: 'tick' }, rowsHit.map(([s, p]) => h('li', { cls: 'pxrow' }, h('span', { cls: 'tl', text: s }), h('span', { cls: 'am', text: p ? rand(p.price) : 'not found' })))),
+        rowsHit.some(([, p]) => p) ? h('p', { cls: 'muted', style: 'font-size:.75rem', text: rowsHit.filter(([, p]) => p).map(([s, p]) => s + ': ' + p.name).join(' · ') }) : null,
+        h('button', { type: 'button', cls: 'small', text: 'Add to my list', onclick: () => { if (!px.picked.some((x) => x.name.toLowerCase() === px.hit.q.toLowerCase())) px.picked.push({ id: 'pick|' + px.hit.q.toLowerCase(), name: px.hit.q, amount: '' }); px.hit = null; px.q = ''; px.data = null; render(); } })));
+    }
+    if (px.picked.length) v.append(h('div', { cls: 'card' }, h('h3', { text: 'My quick list' }), h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' }, px.picked.map((x) => h('button', { type: 'button', cls: 'small', 'aria-label': 'Remove ' + x.name, text: x.name + ' ×', onclick: () => { px.picked = px.picked.filter((y) => y !== x); px.data = null; render(); } })))));
+    items = px.picked;
+  } else {
+    items = shopListFor(px.src);
+    v.append(h('p', { cls: 'muted', style: 'font-size:.85rem;margin:0', text: items.length ? items.length + ' items on this list · prices for ' + (px.where === 'pretoria' ? 'Pretoria' : 'Heidelberg') : 'This list has nothing to price yet.' }));
+  }
+
+  if (px.err) v.append(h('p', { cls: 'warn', text: px.err }));
+  const priced = px.data ? px.data.items.filter((x) => x.stores).length : 0;
+  const run = async () => {
+    px.busy = true; px.err = ''; px.note = ''; px.prog = ''; render();
+    const list = items.map((x) => ({ id: x.id, name: x.name, amount: x.amount }));
+    const key = px.src + '|' + px.where;
+    try {
+      // the page keeps asking for the next few items until all have a price (or today's free checks run out)
+      for (let round = 0; round < 8; round++) {
+        const r = await pxCall({ action: 'price', where: px.where, fill: true, items: list });
+        if (px.src + '|' + px.where !== key || !px.code) { px.busy = false; return; } // they left or changed list meanwhile
+        px.data = r; px.left = r.remainingToday;
+        const missing = r.items.filter((x) => !x.stores).length;
+        px.note = missing ? missing + ' of ' + r.items.length + ' items have no price yet. ' + (r.remainingToday > 0 ? 'Tap the button again to check more.' : 'The free checks for today are used up; the rest will fill in tomorrow.') : '';
+        if (!missing || !r.liveDone || r.remainingToday <= 0) break;
+        px.prog = 'Got ' + (r.items.length - missing) + ' of ' + r.items.length + ' prices… still looking';
+        render();
+      }
+    } catch (e) { px.err = e.message; if (e.status === 401 || e.status === 429) px.code = ''; }
+    px.busy = false; px.prog = ''; render();
+  };
+  const gaps = px.data ? px.data.items.some((x) => !x.stores) : true;
+  if (items.length && (gaps || px.busy)) v.append(h('button', { type: 'button', cls: 'big', disabled: px.busy, text: px.busy ? (px.prog || 'Looking up prices… this can take a minute') : (px.data ? 'Check more prices' : 'Show prices'), onclick: run }));
+  if (!px.data) return v;
+
+  // 3. the answer: best prices (a list per store) or one store only
+  const rows = px.data.items.map((it) => ({ it, cost: Object.fromEntries(PX_STORES.map((s) => [s, pxCost(it, it.stores && it.stores[s])])) }));
+  if (!priced) { v.append(h('p', { cls: 'warn', text: 'No prices found yet.' })); return v; }
+  const plan = pxPlan(rows);
+  v.append(h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px' }, [['best', 'Best prices'], ['store', 'One store']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(px.view === k), text: l, onclick: () => { px.view = k; render(); } }))));
+  if (px.view === 'store') v.append(h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px' }, PX_STORES.map((s) => h('button', { type: 'button', cls: 'small', 'aria-pressed': String(px.store === s), style: 'padding:0 4px;font-size:.8rem', text: s, onclick: () => { px.store = s; render(); } }))));
+
+  const stores = px.view === 'best' ? plan.best.set : [px.store];
+  const chosen = (r, s) => px.view !== 'best' ? r.cost[s] != null : (r.cost[s] != null && !plan.best.set.some((o) => o !== s && r.cost[o] != null && (r.cost[o] < r.cost[s] || (r.cost[o] === r.cost[s] && o < s))));
+  if (px.view === 'best') {
+    v.append(h('div', { style: 'background:var(--warn-soft);border-radius:12px;padding:10px 12px' },
+      h('div', { style: 'font-size:.75rem;color:var(--warn)', text: 'Cheapest way to shop' }),
+      h('div', { style: 'font-size:1.4rem;font-weight:800;color:var(--warn)', text: randRound(plan.best.cost) }),
+      h('div', { style: 'font-size:.8rem;color:var(--warn)', text: plan.best.set.length === 2 ? plan.best.set.join(' + ') + '. Using just ' + plan.single.set[0] + ' would be ' + randRound(plan.single.cost) + '.' : 'All at ' + plan.best.set[0] + '. Splitting between two stores would not save much.' })));
+  }
+  stores.forEach((s) => {
+    const mine = rows.filter((r) => chosen(r, s));
+    const total = mine.reduce((t, r) => t + r.cost[s], 0);
+    v.append(h('div', { cls: 'card' }, h('div', { cls: 'row between' }, h('h3', { text: s }), h('span', { style: 'font-weight:800', text: 'about ' + randRound(total) + ' · ' + mine.length + ' items' })),
+      mine.length ? h('ul', { cls: 'tick' }, mine.map((r) => h('li', { cls: 'pxrow' }, h('span', { cls: 'tl', text: r.it.name + (r.it.amount ? ' · ' + r.it.amount : '') }), h('span', { cls: 'am', text: rand(r.cost[s]) })))) : h('p', { cls: 'muted', text: 'Nothing found here.' })));
+  });
+  const none = rows.filter((r) => !stores.some((s) => r.cost[s] != null));
+  if (none.length) v.append(h('div', { cls: 'card' }, h('h3', { text: px.view === 'best' ? 'No price yet' : 'Not at ' + px.store }),
+    h('ul', { cls: 'tick' }, none.map((r) => { const o = PX_STORES.filter((s) => r.cost[s] != null).sort((a, b) => r.cost[a] - r.cost[b])[0]; return h('li', { cls: 'pxrow' }, h('span', { cls: 'tl', text: r.it.name }), h('span', { cls: 'am', text: o ? o + ' ' + rand(r.cost[o]) : '' })); }))));
+  if (px.note) v.append(h('p', { cls: 'muted', style: 'font-size:.8rem', text: px.note }));
+  v.append(h('p', { cls: 'muted', style: 'font-size:.75rem', text: 'Cheapest match from the shops’ websites. Totals are only an idea: pack sizes can differ from what you need.' }));
+
+  // 4. copy to WhatsApp, then everything is cleared
+  const b = h('button', { type: 'button', cls: 'big', text: 'Copy for WhatsApp' });
+  b.addEventListener('click', () => {
+    const done = () => { pxReset(); render(); toast('Copied. The prices have been cleared.'); window.scrollTo(0, 0); };
+    try { navigator.clipboard.writeText(pxText(rows, plan)).then(done, () => toast(t('saveFail'), true)); } catch (e) { toast(t('saveFail'), true); }
+  });
+  v.append(b, h('button', { type: 'button', cls: 'small ghost', style: 'align-self:flex-start', text: 'Start again', onclick: () => { pxReset(); render(); } }));
+  return v;
+}
+
 /** Shopping: a plain list to shop from (the item, its amount and a tick box), the ingredients day by day, or the shared staples.
  *  The same ingredient on different days is added up, however it was spelled. Ticks are shared by every view and every phone. */
 function viewShop() {
   const fam = shopFam || me || 'XH';
   const v = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
   v.append(topBar(true), h('h2', { text: t('shop') }));
-  const modes = h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px' }, [['plain', 'Shopping list'], ['days', 'By day'], ['staples', 'Staples']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(shopMode === k), style: 'padding:0 4px;font-size:.85rem', text: l, onclick: () => { shopMode = k; render(); } })));
+  const modes = h('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px' }, [['plain', 'Shopping list'], ['days', 'By day'], ['staples', 'Staples'], ['prices', 'Prices']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(shopMode === k), style: 'padding:0 4px;font-size:.85rem', text: l, onclick: () => { shopMode = k; render(); } })));
   if (shopMode === 'staples') { v.append(modes, viewStaples()); return v; }
+  if (shopMode === 'prices') { v.append(modes, viewPrices()); return v; }
   v.append(h('div', { cls: 'two' }, ['XH', 'LO'].map((k) => h('button', { type: 'button', cls: k.toLowerCase(), 'aria-pressed': String(fam === k), text: t('shopFor') + ' ' + FAM[k], onclick: () => { shopFam = k; render(); } }))));
   const all = days(); const cookDays = all.filter((d) => dayOf(d).cook === fam || dayOf(d).cook === 'BOTH');
   const none = all.filter((d) => !dayOf(d).cook).length;
@@ -638,6 +830,7 @@ function viewShop() {
 }
 
 function render() {
+  if (!(view === 'shop' && shopMode === 'prices')) pxReset();
   document.documentElement.lang = lang; document.title = title();
   const app = $('app'); app.textContent = '';
   if (status === 'bad' || status === 'closed') { app.append(h('h1', { text: t('title') }), h('div', { cls: 'card', text: status === 'closed' ? t('closed') : t('badLink') })); return; }
@@ -659,7 +852,13 @@ async function refresh(first) {
 }
 render(); refresh(true);
 setInterval(() => refresh(false), 15000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(false); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { pxHiddenAt = Date.now(); return; }
+  // a price check left open on a phone for more than a few minutes is cleared, so the next person never sees it
+  if (pxHiddenAt && Date.now() - pxHiddenAt > 5 * 60 * 1000 && (px.code || px.data || px.picked.length)) { pxReset(); render(); }
+  pxHiddenAt = 0;
+  refresh(false);
+});
 </script>
 </body>
 </html>
