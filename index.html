@@ -84,30 +84,40 @@ li { margin: 3px 0; }
 
 .linkbtn { min-height: 28px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--lo); font-weight: 700; font-size: .75rem; text-decoration: underline; border-radius: 6px; }
 .ing-list { margin: 2px 0 6px; padding-left: 1rem; font-size: .8rem; color: var(--muted); }
-.wk { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: .95rem; padding: 10px 4px 4px; }
+.wk { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 1rem; padding: 14px 4px 2px; display: flex; align-items: baseline; gap: 8px; }
+.wk small { font-family: inherit; font-size: .75rem; font-weight: 500; color: var(--muted); }
 .rdwrap { position: relative; }
-.rowday { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px; align-items: start; text-align: left; width: 100%; min-height: 0; padding: 8px 64px 8px 10px; font-weight: 500; border-radius: 14px; border-left: 6px solid var(--line); }
+.rowday { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; align-items: start; text-align: left; width: 100%; min-height: 0; padding: 12px; font-weight: 500; border-radius: 18px; border-left: 7px solid var(--line); box-shadow: 0 2px 10px rgba(34,49,79,.07); }
 .rowday.moving { outline: 3px dashed var(--ink); outline-offset: 2px; }
 .rowday.xh { border-left-color: var(--xh); }
 .rowday.lo { border-left-color: var(--lo); }
 .rowday.both { border-left-color: var(--both); }
 .rowday.mine { box-shadow: 0 0 0 2px var(--ink); }
-.rd-move { position: absolute; top: 8px; right: 8px; min-height: 34px; }
-.rd-d { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
-.rd-d small { font-size: .6rem; font-weight: 700; letter-spacing: .06em; color: var(--muted); }
-.rd-d b { font-family: 'Fredoka', sans-serif; font-size: 1.05rem; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; }
+.rd-move { position: absolute; top: 10px; right: 10px; min-height: 34px; }
+.rd-d { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; gap: 1px; width: 54px; height: 60px; border-radius: 14px; background: var(--soft); }
+.rd-d.xh { background: color-mix(in srgb, var(--xh) 16%, var(--surface)); }
+.rd-d.lo { background: color-mix(in srgb, var(--lo) 16%, var(--surface)); }
+.rd-d.both { background: color-mix(in srgb, var(--both) 16%, var(--surface)); }
+.rd-d small { font-size: .62rem; font-weight: 800; letter-spacing: .08em; color: var(--muted); }
+.rd-d b { font-family: 'Fredoka', sans-serif; font-size: 1.4rem; width: 36px; height: 34px; display: grid; place-items: center; border-radius: 50%; }
 .rd-d b.today { background: var(--ink); color: var(--bg); }
-.rd-m { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.rd-m div { font-size: .8rem; overflow-wrap: anywhere; }
-.rd-m i { font-style: normal; font-size: .6rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
-.rd-who { font-size: .65rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.rd-who.xh { color: var(--xh); }
-.rd-who.lo { color: var(--lo); }
-.rd-who.both { color: var(--both); }
+.rd-m { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rd-m div { font-size: .88rem; line-height: 1.35; overflow-wrap: anywhere; }
+.rd-m i { font-style: normal; font-size: .62rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); grid-column: 1 / -1; }
+.rd-who { align-self: flex-start; font-size: .68rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: var(--soft); margin-bottom: 2px; }
+.rd-who.xh { color: var(--xh); background: color-mix(in srgb, var(--xh) 13%, var(--surface)); }
+.rd-who.lo { color: var(--lo); background: color-mix(in srgb, var(--lo) 13%, var(--surface)); }
+.rd-who.both { color: var(--both); background: color-mix(in srgb, var(--both) 13%, var(--surface)); }
 .rd-add { color: var(--muted); }
-.rd-slot { display: flex; align-items: center; gap: 4px; border-radius: 8px; }
+.rd-slot { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 1px; align-items: start; border-radius: 10px; padding: 6px 4px; }
+.rd-slot + .rd-slot { border-top: 1px dashed var(--line); }
+.rd-slot .rd-t { grid-column: 1; min-width: 0; }
+.rd-slot .grip { grid-column: 2; grid-row: 2; align-self: center; }
 .rd-slot.over { outline: 2px dashed var(--ink); background: var(--soft); }
-.grip { display: inline-grid; place-items: center; flex: none; width: 32px; height: 28px; margin: -2px 4px -2px -6px; border-radius: 8px; background: var(--soft); color: var(--muted); font-weight: 800; letter-spacing: -2px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.howto { font-size: .82rem; }
+.howto summary { min-height: 32px; }
+.howto ul { margin: 2px 0 6px; padding-left: 1.1rem; color: var(--muted); }
+.grip { display: inline-grid; place-items: center; flex: none; width: 32px; height: 28px; margin: -3px 0 -3px 0; border-radius: 8px; background: var(--soft); color: var(--muted); font-weight: 800; letter-spacing: -2px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .ghost { position: fixed; z-index: 30; pointer-events: none; transform: translate(-50%, -130%); background: var(--accent); color: var(--accent-ink); padding: 7px 12px; border-radius: 999px; font-weight: 600; font-size: .8rem; max-width: 70vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-shadow: 0 6px 18px rgba(34,49,79,.3); }
 
 .tick { list-style: none; padding: 0; margin: 0; }
@@ -381,7 +391,7 @@ const openIng = {};
 /** A small link under a day in the week view: show or hide that day's ingredients. */
 function ingToggle(d, buy) {
   const open = !!openIng[d];
-  return h('div', { style: 'padding:0 10px 2px 62px' },
+  return h('div', { style: 'padding:2px 10px 4px 20px' },
     h('button', { type: 'button', cls: 'linkbtn', 'aria-expanded': String(open), text: open ? 'Hide ingredients' : 'View ingredients (' + buy.length + ')', onclick: () => { openIng[d] = !open; render(); } }),
     open ? h('ul', { cls: 'ing-list' }, buy.map((x) => h('li', { text: x }))) : null);
 }
@@ -392,25 +402,28 @@ function viewList() {
   v.append(h('div', { cls: 'row between', style: 'position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0' }, h('button', { type: 'button', cls: 'small', text: '‹ ' + t('back'), onclick: () => { view = 'cal'; render(); window.scrollTo(0, 0); } }), h('button', { type: 'button', cls: 'small', style: 'background:var(--accent);color:var(--accent-ink);border-color:var(--accent)', text: 'View shopping list', onclick: () => { view = 'shop'; render(); window.scrollTo(0, 0); } })), h('h2', { text: t('weekly') }));
   v.append(moveFrom
     ? h('div', { cls: 'warn row between', style: 'flex-wrap:wrap' }, h('span', { text: 'Moving ' + dayLabel(moveFrom) + '. Tap the day you want it to go to.' }), h('button', { type: 'button', cls: 'small', text: 'Cancel', onclick: () => { moveFrom = ''; render(); } }))
-    : h('div', { cls: 'card', style: 'font-size:.85rem;gap:6px' }, h('div', { style: 'font-weight:800', text: 'How this works' }),
-        h('div', { text: '\u2022 Tap a day to plan it or change it.' }),
-        h('div', { text: '\u2022 To move a day, tap Move, then tap the day it should go to. A day with a plan swaps places with it.' }),
-        h('div', { text: '\u2022 To move a meal, hold its \u22ee\u22ee grip and drag it onto another meal, on any day. The two swap.' }),
-        h('div', { text: '\u2022 Everything saves by itself.' })));
+    : h('details', { cls: 'howto card', style: 'padding:4px 12px' }, h('summary', { text: 'How this works' }), h('ul', null,
+        h('li', { text: 'Tap a day to plan it or change it.' }),
+        h('li', { text: 'To move a day, tap Move, then tap the day it should go to. A day with a plan swaps places with it.' }),
+        h('li', { text: 'To move a meal, hold its grip (the dots at the right of the meal) and drag it onto another meal, on any day. The two swap.' }),
+        h('li', { text: 'Everything saves by itself.' }))));
   const todayISO = iso(new Date()); const list = days(); const weeks = [];
-  list.forEach((d) => { const dt = new Date(d + 'T00:00:00'); const mon = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - ((dt.getDay() + 6) % 7)); const k = iso(mon); let w = weeks.find((x) => x.k === k); if (!w) { w = { k, days: [] }; weeks.push(w); } w.days.push(d); });
+  const oneGroup = list.length <= 10; /* a short holiday is shown as one block, not split at Mondays */
+  list.forEach((d) => { const dt = new Date(d + 'T00:00:00'); const mon = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - ((dt.getDay() + 6) % 7)); const k = oneGroup ? 'all' : iso(mon); let w = weeks.find((x) => x.k === k); if (!w) { w = { k, days: [] }; weeks.push(w); } w.days.push(d); });
   weeks.forEach((w) => {
     const a = new Date(w.days[0] + 'T00:00:00'), b = new Date(w.days[w.days.length - 1] + 'T00:00:00');
     const fmt = (x, mo) => x.toLocaleDateString(loc(), mo ? { day: 'numeric', month: 'short' } : { day: 'numeric' });
-    v.append(h('h3', { cls: 'wk', text: w.days.length === 1 ? fmt(a, true) : a.getMonth() === b.getMonth() ? fmt(a, false) + ' \u2013 ' + fmt(b, true) : fmt(a, true) + ' \u2013 ' + fmt(b, true) }));
+    const long = (x) => x.toLocaleDateString(loc(), { day: 'numeric', month: 'long' });
+    const head = oneGroup ? (w.days.length === 1 ? long(a) : a.getMonth() === b.getMonth() ? a.getDate() + ' \u2013 ' + long(b) : long(a) + ' \u2013 ' + long(b)) : (w.days.length === 1 ? fmt(a, true) : a.getMonth() === b.getMonth() ? fmt(a, false) + ' \u2013 ' + fmt(b, true) : fmt(a, true) + ' \u2013 ' + fmt(b, true));
+    v.append(h('h3', { cls: 'wk' }, head, oneGroup ? h('small', { text: w.days.length + ' days' }) : null));
     w.days.forEach((d) => {
       const p = dayOf(d); const c = cc(p.cook); const dt = new Date(d + 'T00:00:00');
       const buy = p.ings.filter((x) => x.n).map(itemLine);
       v.append(h('div', { cls: 'rdwrap' }, h('button', { type: 'button', cls: 'rowday card ' + c + (me && (p.cook === me || p.cook === 'BOTH') ? ' mine' : '') + (moveFrom === d ? ' moving' : ''), 'aria-label': (moveFrom && moveFrom !== d ? 'Move here: ' : '') + dayLabel(d), onclick: () => { if (Date.now() - lastDrag < 500) return; if (moveFrom) { const a = moveFrom; moveFrom = ''; if (a !== d) swapDays(a, d); else render(); } else openDay(d); } },
-        h('span', { cls: 'rd-d' }, h('small', { text: dt.toLocaleDateString(loc(), { weekday: 'short' }).toUpperCase() }), h('b', { cls: d === todayISO ? 'today' : '', text: String(dt.getDate()) })),
+        h('span', { cls: 'rd-d ' + c }, h('small', { text: dt.toLocaleDateString(loc(), { weekday: 'short' }).toUpperCase() }), h('b', { cls: d === todayISO ? 'today' : '', text: String(dt.getDate()) })),
         h('span', { cls: 'rd-m' },
           h('span', { cls: 'rd-who ' + c, text: p.cook ? cookText(p.cook) : t('noCookYet') }),
-          SLOTS.map((sl) => h('div', { cls: 'rd-slot', 'data-day': d, 'data-slot': sl }, p[sl] ? h('span', { cls: 'grip', role: 'img', 'aria-label': 'Hold and drag to move this meal', text: '\u22ee\u22ee', onpointerdown: (e) => startDrag(e, d, sl) }) : null, h('i', { text: t(sl) }), p[sl] ? p[sl] : h('span', { cls: 'rd-add', text: '+ ' + t('add') }))),
+          SLOTS.map((sl) => h('div', { cls: 'rd-slot', 'data-day': d, 'data-slot': sl }, h('i', { text: t(sl) }), p[sl] ? h('span', { cls: 'rd-t', text: p[sl] }) : h('span', { cls: 'rd-add rd-t', text: '+ ' + t('add') }), p[sl] ? h('span', { cls: 'grip', role: 'img', 'aria-label': 'Hold and drag to move this meal', text: '\u22ee\u22ee', onpointerdown: (e) => startDrag(e, d, sl) }) : null)),
           null)),
       moveFrom ? null : h('button', { type: 'button', cls: 'small rd-move', text: t('move'), 'aria-label': t('move') + ' ' + dayLabel(d), onclick: () => { moveFrom = d; render(); } }), buy.length ? ingToggle(d, buy) : null));
     });
